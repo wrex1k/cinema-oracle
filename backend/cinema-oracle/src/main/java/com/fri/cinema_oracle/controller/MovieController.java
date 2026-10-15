@@ -1,6 +1,6 @@
 package com.fri.cinema_oracle.controller;
 
-import com.fri.cinema_oracle.entity.Movie;
+import com.fri.cinema_oracle.dto.response.MovieResponse;
 import com.fri.cinema_oracle.service.MovieService;
 import org.springframework.data.domain.Pageable;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -20,17 +20,17 @@ public class MovieController {
     }
 
     @GetMapping
-    public List<Movie> findAll(Pageable pageable) {
+    public List<MovieResponse> findAll(Pageable pageable) {
         return movieService.findAll(pageable);
     }
 
     @GetMapping("/toprated")
-    public List<Movie> findTopRated(Pageable pageable) {
+    public List<MovieResponse> findTopRated(Pageable pageable) {
         return movieService.findTopRated(pageable);
     }
 
     @GetMapping("/newest")
-    public List<Movie> findNewest(Pageable pageable) {
+    public List<MovieResponse> findNewest(Pageable pageable) {
         return movieService.findNewest(pageable);
     }
 }

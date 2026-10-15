@@ -1,6 +1,7 @@
 package com.fri.cinema_oracle.service;
 
-import com.fri.cinema_oracle.entity.Movie;
+import com.fri.cinema_oracle.dto.response.MovieResponse;
+import com.fri.cinema_oracle.mapper.MovieMapper;
 import com.fri.cinema_oracle.repository.MovieRepository;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -16,15 +17,24 @@ public class MovieService {
         this.movieRepository = movieRepository;
     }
 
-    public List<Movie> findAll(Pageable pageable) {
-        return movieRepository.findAll(pageable);
+    public List<MovieResponse> findAll(Pageable pageable) {
+        return movieRepository.findAll(pageable)
+                .stream()
+                .map(MovieMapper::toResponse)
+                .toList();
     }
 
-    public List<Movie> findTopRated(Pageable pageable) {
-        return movieRepository.findTopRated(pageable);
+    public List<MovieResponse> findTopRated(Pageable pageable) {
+        return movieRepository.findTopRated(pageable)
+                .stream()
+                .map(MovieMapper::toResponse)
+                .toList();
     }
 
-    public List<Movie> findNewest(Pageable pageable) {
-        return movieRepository.findNewest(pageable);
+    public List<MovieResponse> findNewest(Pageable pageable) {
+        return movieRepository.findNewest(pageable)
+                .stream()
+                .map(MovieMapper::toResponse)
+                .toList();
     }
 }
