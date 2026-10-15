@@ -4,6 +4,16 @@
 !/backend/src/main/**/target/
 !/backend/src/test/**/target/
 
+### Environment ###
+/backend/.env
+
+### Root IntelliJ IDEA ###
+/.idea/
+
+### Backend IntelliJ IDEA ###
+/backend/.idea/
+/backend/cinema-oracle/.idea/
+
 ### STS ###
 /backend/.apt_generated/
 /backend/.classpath
@@ -27,6 +37,7 @@
 
 ### Build ###
 /backend/build/
+/backend/cinema-oracle/target/
 !/backend/src/main/**/build/
 !/backend/src/test/**/build/
 
