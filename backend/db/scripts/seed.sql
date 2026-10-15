@@ -1,4 +1,3 @@
-
 BEGIN
     DELETE FROM review;
     DELETE FROM payment;
@@ -20,6 +19,8 @@ BEGIN
     COMMIT;
 END;
 /
+
+-- 1. REFERENCE DATA
 
 INSERT INTO genre (name) VALUES ('Sci-Fi');
 INSERT INTO genre (name) VALUES ('Thriller');
@@ -153,6 +154,7 @@ VALUES ('Patrik', 'Sima', 'patrik.sima@example.com', 'HASH', t_address('Mierova 
 INSERT INTO customer (first_name, last_name, email, password_hash, address)
 VALUES ('Barbora', 'Kucerova', 'barbora.kucerova@example.com', 'HASH', t_address('Druzstevna 16', 'Trnava', '91704', 'Slovakia'));
 
+<<<<<<< HEAD
 INSERT INTO movie (title, release_date, duration, tags, languages) VALUES ('Inception', TIMESTAMP '2010-01-01 00:00:00', t_duration(2, 28), t_tags('dreams', 'mind', 'heist', 'reality', 'memory', 'teamwork'), t_languages('English', 'Japanese', 'French'));
 INSERT INTO movie (title, release_date, duration, tags, languages) VALUES ('The Dark Knight', TIMESTAMP '2008-01-01 00:00:00', t_duration(2, 32), t_tags('gotham', 'crime', 'justice', 'revenge', 'identity', 'chaos'), t_languages('English'));
 INSERT INTO movie (title, release_date, duration, tags, languages) VALUES ('Interstellar', TIMESTAMP '2014-01-01 00:00:00', t_duration(2, 49), t_tags('space', 'time-travel', 'family', 'survival', 'black-hole', 'science'), t_languages('English'));
@@ -559,6 +561,9 @@ INSERT INTO actor (first_name, last_name) VALUES ('Margot', 'Robbie');
 INSERT INTO actor (first_name, last_name) VALUES ('Cillian', 'Murphy');
 INSERT INTO actor (first_name, last_name) VALUES ('Emily', 'Blunt');
 INSERT INTO actor (first_name, last_name) VALUES ('Jack', 'Black');
+=======
+-- 2. MOVIES
+>>>>>>> 961aafdd6369a6a120c49cee75431faa014f2708
 
 INSERT INTO movie (title, release_date, duration, tags, languages) VALUES ('Inception', TIMESTAMP '2010-01-01 00:00:00', t_duration(2, 28), t_tags('dreams', 'mind', 'heist', 'reality', 'memory', 'teamwork'), t_languages('English', 'Japanese', 'French'));
 INSERT INTO movie (title, release_date, duration, tags, languages) VALUES ('The Dark Knight', TIMESTAMP '2008-01-01 00:00:00', t_duration(2, 32), t_tags('gotham', 'crime', 'justice', 'revenge', 'identity', 'chaos'), t_languages('English'));
@@ -691,6 +696,8 @@ FROM (
     FROM actor
 ) a ON a.rn = MOD(m.rn + 6, 40) + 1;
 
+-- 3. SEATS
+
 BEGIN
     FOR a IN (SELECT auditorium_id FROM auditorium ORDER BY auditorium_id) LOOP
             FOR r IN 1..6 LOOP
@@ -702,6 +709,8 @@ BEGIN
         END LOOP;
 END;
 /
+
+-- 4. SCREENINGS + ADVERTISEMENTS
 
 DECLARE
     v_movie_id movie.movie_id%TYPE;
@@ -777,6 +786,8 @@ BEGIN
 END;
 /
 
+-- 5. RESERVATIONS, RESERVED SEATS, TICKETS, PAYMENTS
+
 DECLARE
     v_customer_id customer.customer_id%TYPE;
     v_seat_id seat.seat_id%TYPE;
@@ -791,6 +802,10 @@ DECLARE
 BEGIN
     SELECT COUNT(*) INTO v_customer_count FROM customer;
     SELECT COUNT(*) INTO v_ticket_type_count FROM ticket_type;
+
+    IF v_customer_count = 0 OR v_ticket_type_count = 0 THEN
+        RAISE_APPLICATION_ERROR(-20100, 'Customers or ticket types are missing - cannot create reservations.');
+    END IF;
 
     FOR sc IN (
         SELECT screening_id, auditorium_id, price
@@ -874,6 +889,8 @@ BEGIN
 END;
 /
 
+-- 6. REVIEWS
+
 DECLARE
     v_rating NUMBER;
     v_count NUMBER := 0;
@@ -905,6 +922,8 @@ END;
 /
 
 COMMIT;
+
+-- 7. VERIFICATION
 
 SELECT 'GENRES' AS table_name, COUNT(*) AS row_count FROM genre
 UNION ALL
@@ -944,6 +963,7 @@ SELECT
     m.duration.to_text() AS duration,
     m.tags
 FROM movie m
+<<<<<<< HEAD
 ORDER BY m.title;
 
 
@@ -1018,3 +1038,6 @@ SELECT
     m.tags
 FROM movie m
 ORDER BY m.title;
+=======
+ORDER BY m.title;
+>>>>>>> 961aafdd6369a6a120c49cee75431faa014f2708

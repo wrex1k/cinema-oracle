@@ -39,12 +39,18 @@ public class SecurityConfig {
                                 "/swagger-ui/**",
                                 "/v3/api-docs/**",
 <<<<<<< HEAD
+<<<<<<< HEAD
                                 "/swagger-ui.html"
 =======
                                 "/swagger-ui.html",
                                 "/api/movies",
                                 "/api/movies/**"
 >>>>>>> 88bb04517ac672ee8b5751a6f3347a7615c948ff
+=======
+                                "/swagger-ui.html",
+                                "/api/movies",
+                                "/api/movies/**"
+>>>>>>> 961aafdd6369a6a120c49cee75431faa014f2708
                         ).permitAll()
                         .anyRequest().authenticated()
                 )
