@@ -154,7 +154,6 @@ VALUES ('Patrik', 'Sima', 'patrik.sima@example.com', 'HASH', t_address('Mierova 
 INSERT INTO customer (first_name, last_name, email, password_hash, address)
 VALUES ('Barbora', 'Kucerova', 'barbora.kucerova@example.com', 'HASH', t_address('Druzstevna 16', 'Trnava', '91704', 'Slovakia'));
 
-<<<<<<< HEAD
 INSERT INTO movie (title, release_date, duration, tags, languages) VALUES ('Inception', TIMESTAMP '2010-01-01 00:00:00', t_duration(2, 28), t_tags('dreams', 'mind', 'heist', 'reality', 'memory', 'teamwork'), t_languages('English', 'Japanese', 'French'));
 INSERT INTO movie (title, release_date, duration, tags, languages) VALUES ('The Dark Knight', TIMESTAMP '2008-01-01 00:00:00', t_duration(2, 32), t_tags('gotham', 'crime', 'justice', 'revenge', 'identity', 'chaos'), t_languages('English'));
 INSERT INTO movie (title, release_date, duration, tags, languages) VALUES ('Interstellar', TIMESTAMP '2014-01-01 00:00:00', t_duration(2, 49), t_tags('space', 'time-travel', 'family', 'survival', 'black-hole', 'science'), t_languages('English'));
@@ -963,7 +962,6 @@ SELECT
     m.duration.to_text() AS duration,
     m.tags
 FROM movie m
-<<<<<<< HEAD
 ORDER BY m.title;
 
 
