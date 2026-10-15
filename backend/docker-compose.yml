@@ -10,8 +10,6 @@ services:
       APP_USER_PASSWORD: ${APP_USER_PASSWORD}
     volumes:
       - oracle-data:/opt/oracle/oradata
-      - ./db/init:/container-entrypoint-initdb.d:ro
-      - ./db/scripts:/scripts:ro
     healthcheck:
       test: ["CMD", "healthcheck.sh"]
       interval: 10s
@@ -19,6 +17,32 @@ services:
       retries: 30
       start_period: 60s
     restart: unless-stopped
+
+  init:
+    image: gvenzl/oracle-free:23-slim
+    depends_on:
+      oracle:
+        condition: service_healthy
+    environment:
+      APP_USER: ${APP_USER}
+      APP_USER_PASSWORD: ${APP_USER_PASSWORD}
+    volumes:
+      - ./db/scripts:/scripts:ro
+    entrypoint: ["/bin/bash", "-c"]
+    command:
+      - |
+        sqlplus -s "$$APP_USER/$$APP_USER_PASSWORD@//oracle:1521/FREEPDB1" <<'SQL'
+        WHENEVER SQLERROR EXIT SQL.SQLCODE
+        @/scripts/setup.sql
+        EXIT
+        SQL
+        if [ $$? -ne 0 ]; then exit 1; fi
+        sqlplus -s "$$APP_USER/$$APP_USER_PASSWORD@//oracle:1521/FREEPDB1" <<'SQL'
+        WHENEVER SQLERROR EXIT SQL.SQLCODE
+        @/scripts/seed.sql
+        EXIT
+        SQL
+    restart: "no"
 
 volumes:
   oracle-data:
