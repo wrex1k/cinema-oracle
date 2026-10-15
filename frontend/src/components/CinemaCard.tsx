@@ -7,11 +7,12 @@ import {
   CardFooter,
   CardHeader,
   CardTitle,
+  CardReview,
 } from "@/components/ui/card"
 
 const CardImage = () => {
   return (
-    <Card className="relative mx-auto w-full max-w-sm pt-0 bg-black h-100 min-w-72">
+    <Card className="relative mx-auto w-full max-w-sm pt-0 bg-black h-110 min-w-72">
       <div className="absolute inset-0 z-30 aspect-video" />
       <img
         src="/movies/jurassicpark.png"
@@ -28,6 +29,7 @@ const CardImage = () => {
           faster.
         </CardDescription>
       </CardHeader>
+      <CardReview>⭐12.0</CardReview>
       <CardFooter>
         <Button className="w-full">Explore More</Button>
       </CardFooter>
