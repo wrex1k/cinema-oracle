@@ -9,27 +9,41 @@ import {
   CardTitle,
   CardReview,
 } from "@/components/ui/card"
+import type { Movie } from "@/types/movie"
 
-const CardImage = () => {
+interface CinemaCardProps {
+  movie: Movie
+}
+
+const CinemaCard = ({ movie }: CinemaCardProps) => {
   return (
     <Card className="relative mx-auto w-full max-w-sm pt-0 bg-black h-110 min-w-72">
       <div className="absolute inset-0 z-30 aspect-video" />
+
       <img
         src="/movies/jurassicpark.png"
-        alt="Event cover"
+        alt={movie.title}
         className="relative z-20 aspect-video w-full object-cover"
       />
+
       <CardHeader>
         <CardAction>
-          <Badge variant="secondary">Romantic</Badge>
+          <Badge variant="secondary">
+            {new Date(movie.releaseDate).getFullYear()}
+          </Badge>
         </CardAction>
-        <CardTitle className="text-foreground font-bold">Design systems meetup</CardTitle>
+
+        <CardTitle className="text-foreground font-bold">
+          {movie.title}
+        </CardTitle>
+
         <CardDescription>
-          A practical talk on component APIs, accessibility, and shipping
-          faster.
+          {movie.durationMinutes} min
         </CardDescription>
       </CardHeader>
-      <CardReview>⭐12.0</CardReview>
+
+      <CardReview>⭐ {movie.averageRating.toFixed(1)}</CardReview>
+
       <CardFooter>
         <Button className="w-full">Explore More</Button>
       </CardFooter>
@@ -37,4 +51,4 @@ const CardImage = () => {
   )
 }
 
-export default CardImage;
+export default CinemaCard
