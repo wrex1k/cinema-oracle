@@ -1,4 +1,3 @@
-
 BEGIN
     DELETE FROM review;
     DELETE FROM payment;
@@ -20,6 +19,8 @@ BEGIN
     COMMIT;
 END;
 /
+
+-- 1. REFERENCE DATA
 
 INSERT INTO genre (name) VALUES ('Sci-Fi');
 INSERT INTO genre (name) VALUES ('Thriller');
@@ -93,65 +94,67 @@ INSERT INTO actor (first_name, last_name) VALUES ('Cillian', 'Murphy');
 INSERT INTO actor (first_name, last_name) VALUES ('Emily', 'Blunt');
 INSERT INTO actor (first_name, last_name) VALUES ('Jack', 'Black');
 
-INSERT INTO customer (first_name, last_name, email, address)
-VALUES ('Jan', 'Novak', 'jan.novak@example.com', t_address('Hlavna 1', 'Bratislava', '81101', 'Slovakia'));
+INSERT INTO customer (first_name, last_name, email, password_hash, address)
+VALUES ('Jan', 'Novak', 'jan.novak@example.com', 'HASH', t_address('Hlavna 1', 'Bratislava', '81101', 'Slovakia'));
 
-INSERT INTO customer (first_name, last_name, email, address)
-VALUES ('Maria', 'Kovacova', 'maria.kovacova@example.com', t_address('Mlynska 12', 'Kosice', '04001', 'Slovakia'));
+INSERT INTO customer (first_name, last_name, email, password_hash, address)
+VALUES ('Maria', 'Kovacova', 'maria.kovacova@example.com', 'HASH', t_address('Mlynska 12', 'Kosice', '04001', 'Slovakia'));
 
-INSERT INTO customer (first_name, last_name, email, address)
-VALUES ('Peter', 'Horvath', 'peter.horvath@example.com', t_address('Namestie 4', 'Zilina', '01001', 'Slovakia'));
+INSERT INTO customer (first_name, last_name, email, password_hash, address)
+VALUES ('Peter', 'Horvath', 'peter.horvath@example.com', 'HASH', t_address('Namestie 4', 'Zilina', '01001', 'Slovakia'));
 
-INSERT INTO customer (first_name, last_name, email, address)
-VALUES ('Eva', 'Szabova', 'eva.szabova@example.com', t_address('Jarna 7', 'Nitra', '94901', 'Slovakia'));
+INSERT INTO customer (first_name, last_name, email, password_hash, address)
+VALUES ('Eva', 'Szabova', 'eva.szabova@example.com', 'HASH', t_address('Jarna 7', 'Nitra', '94901', 'Slovakia'));
 
-INSERT INTO customer (first_name, last_name, email, address)
-VALUES ('Martin', 'Balaz', 'martin.balaz@example.com', t_address('Skolska 18', 'Trnava', '91701', 'Slovakia'));
+INSERT INTO customer (first_name, last_name, email, password_hash, address)
+VALUES ('Martin', 'Balaz', 'martin.balaz@example.com', 'HASH', t_address('Skolska 18', 'Trnava', '91701', 'Slovakia'));
 
-INSERT INTO customer (first_name, last_name, email, address)
-VALUES ('Lucia', 'Kralova', 'lucia.kralova@example.com', t_address('Lesna 21', 'Presov', '08001', 'Slovakia'));
+INSERT INTO customer (first_name, last_name, email, password_hash, address)
+VALUES ('Lucia', 'Kralova', 'lucia.kralova@example.com', 'HASH', t_address('Lesna 21', 'Presov', '08001', 'Slovakia'));
 
-INSERT INTO customer (first_name, last_name, email, address)
-VALUES ('Tomas', 'Varga', 'tomas.varga@example.com', t_address('Dlha 6', 'Trencin', '91101', 'Slovakia'));
+INSERT INTO customer (first_name, last_name, email, password_hash, address)
+VALUES ('Tomas', 'Varga', 'tomas.varga@example.com', 'HASH', t_address('Dlha 6', 'Trencin', '91101', 'Slovakia'));
 
-INSERT INTO customer (first_name, last_name, email, address)
-VALUES ('Zuzana', 'Hudakova', 'zuzana.hudakova@example.com', t_address('Nova 9', 'Banska Bystrica', '97401', 'Slovakia'));
+INSERT INTO customer (first_name, last_name, email, password_hash, address)
+VALUES ('Zuzana', 'Hudakova', 'zuzana.hudakova@example.com', 'HASH', t_address('Nova 9', 'Banska Bystrica', '97401', 'Slovakia'));
 
-INSERT INTO customer (first_name, last_name, email, address)
-VALUES ('Michal', 'Polak', 'michal.polak@example.com', t_address('Kvetna 15', 'Bratislava', '82101', 'Slovakia'));
+INSERT INTO customer (first_name, last_name, email, password_hash, address)
+VALUES ('Michal', 'Polak', 'michal.polak@example.com', 'HASH', t_address('Kvetna 15', 'Bratislava', '82101', 'Slovakia'));
 
-INSERT INTO customer (first_name, last_name, email, address)
-VALUES ('Katarina', 'Mikova', 'katarina.mikova@example.com', t_address('Slnecna 3', 'Kosice', '04011', 'Slovakia'));
+INSERT INTO customer (first_name, last_name, email, password_hash, address)
+VALUES ('Katarina', 'Mikova', 'katarina.mikova@example.com', 'HASH', t_address('Slnecna 3', 'Kosice', '04011', 'Slovakia'));
 
-INSERT INTO customer (first_name, last_name, email, address)
-VALUES ('Adam', 'Benko', 'adam.benko@example.com', t_address('Javorova 10', 'Zilina', '01004', 'Slovakia'));
+INSERT INTO customer (first_name, last_name, email, password_hash, address)
+VALUES ('Adam', 'Benko', 'adam.benko@example.com', 'HASH', t_address('Javorova 10', 'Zilina', '01004', 'Slovakia'));
 
-INSERT INTO customer (first_name, last_name, email, address)
-VALUES ('Nina', 'Urbanova', 'nina.urbanova@example.com', t_address('Lipova 8', 'Nitra', '94905', 'Slovakia'));
+INSERT INTO customer (first_name, last_name, email, password_hash, address)
+VALUES ('Nina', 'Urbanova', 'nina.urbanova@example.com', 'HASH', t_address('Lipova 8', 'Nitra', '94905', 'Slovakia'));
 
-INSERT INTO customer (first_name, last_name, email, address)
-VALUES ('Filip', 'Marek', 'filip.marek@example.com', t_address('Potočná 14', 'Trnava', '91702', 'Slovakia'));
+INSERT INTO customer (first_name, last_name, email, password_hash, address)
+VALUES ('Filip', 'Marek', 'filip.marek@example.com', 'HASH', t_address('Potocna 14', 'Trnava', '91702', 'Slovakia'));
 
-INSERT INTO customer (first_name, last_name, email, address)
-VALUES ('Sofia', 'Blahova', 'sofia.blahova@example.com', t_address('Horska 11', 'Presov', '08005', 'Slovakia'));
+INSERT INTO customer (first_name, last_name, email, password_hash, address)
+VALUES ('Sofia', 'Blahova', 'sofia.blahova@example.com', 'HASH', t_address('Horska 11', 'Presov', '08005', 'Slovakia'));
 
-INSERT INTO customer (first_name, last_name, email, address)
-VALUES ('David', 'Kovac', 'david.kovac@example.com', t_address('Polna 22', 'Trencin', '91105', 'Slovakia'));
+INSERT INTO customer (first_name, last_name, email, password_hash, address)
+VALUES ('David', 'Kovac', 'david.kovac@example.com', 'HASH', t_address('Polna 22', 'Trencin', '91105', 'Slovakia'));
 
-INSERT INTO customer (first_name, last_name, email, address)
-VALUES ('Laura', 'Nemcova', 'laura.nemcova@example.com', t_address('Zahradna 5', 'Bratislava', '83101', 'Slovakia'));
+INSERT INTO customer (first_name, last_name, email, password_hash, address)
+VALUES ('Laura', 'Nemcova', 'laura.nemcova@example.com', 'HASH', t_address('Zahradna 5', 'Bratislava', '83101', 'Slovakia'));
 
-INSERT INTO customer (first_name, last_name, email, address)
-VALUES ('Samuel', 'Fedor', 'samuel.fedor@example.com', t_address('Krizna 17', 'Kosice', '04012', 'Slovakia'));
+INSERT INTO customer (first_name, last_name, email, password_hash, address)
+VALUES ('Samuel', 'Fedor', 'samuel.fedor@example.com', 'HASH', t_address('Krizna 17', 'Kosice', '04012', 'Slovakia'));
 
-INSERT INTO customer (first_name, last_name, email, address)
-VALUES ('Veronika', 'Kovacikova', 'veronika.kovacikova@example.com', t_address('Parkova 2', 'Zilina', '01008', 'Slovakia'));
+INSERT INTO customer (first_name, last_name, email, password_hash, address)
+VALUES ('Veronika', 'Kovacikova', 'veronika.kovacikova@example.com', 'HASH', t_address('Parkova 2', 'Zilina', '01008', 'Slovakia'));
 
-INSERT INTO customer (first_name, last_name, email, address)
-VALUES ('Patrik', 'Sima', 'patrik.sima@example.com', t_address('Mierova 19', 'Nitra', '94911', 'Slovakia'));
+INSERT INTO customer (first_name, last_name, email, password_hash, address)
+VALUES ('Patrik', 'Sima', 'patrik.sima@example.com', 'HASH', t_address('Mierova 19', 'Nitra', '94911', 'Slovakia'));
 
-INSERT INTO customer (first_name, last_name, email, address)
-VALUES ('Barbora', 'Kucerova', 'barbora.kucerova@example.com', t_address('Druzstevna 16', 'Trnava', '91704', 'Slovakia'));
+INSERT INTO customer (first_name, last_name, email, password_hash, address)
+VALUES ('Barbora', 'Kucerova', 'barbora.kucerova@example.com', 'HASH', t_address('Druzstevna 16', 'Trnava', '91704', 'Slovakia'));
+
+-- 2. MOVIES
 
 INSERT INTO movie (title, release_date, duration, tags, languages) VALUES ('Inception', TIMESTAMP '2010-01-01 00:00:00', t_duration(2, 28), t_tags('dreams', 'mind', 'heist', 'reality', 'memory', 'teamwork'), t_languages('English', 'Japanese', 'French'));
 INSERT INTO movie (title, release_date, duration, tags, languages) VALUES ('The Dark Knight', TIMESTAMP '2008-01-01 00:00:00', t_duration(2, 32), t_tags('gotham', 'crime', 'justice', 'revenge', 'identity', 'chaos'), t_languages('English'));
@@ -284,6 +287,8 @@ FROM (
     FROM actor
 ) a ON a.rn = MOD(m.rn + 6, 40) + 1;
 
+-- 3. SEATS
+
 BEGIN
     FOR a IN (SELECT auditorium_id FROM auditorium ORDER BY auditorium_id) LOOP
             FOR r IN 1..6 LOOP
@@ -295,6 +300,8 @@ BEGIN
         END LOOP;
 END;
 /
+
+-- 4. SCREENINGS + ADVERTISEMENTS
 
 DECLARE
     v_movie_id movie.movie_id%TYPE;
@@ -370,6 +377,8 @@ BEGIN
 END;
 /
 
+-- 5. RESERVATIONS, RESERVED SEATS, TICKETS, PAYMENTS
+
 DECLARE
     v_customer_id customer.customer_id%TYPE;
     v_seat_id seat.seat_id%TYPE;
@@ -384,6 +393,10 @@ DECLARE
 BEGIN
     SELECT COUNT(*) INTO v_customer_count FROM customer;
     SELECT COUNT(*) INTO v_ticket_type_count FROM ticket_type;
+
+    IF v_customer_count = 0 OR v_ticket_type_count = 0 THEN
+        RAISE_APPLICATION_ERROR(-20100, 'Customers or ticket types are missing - cannot create reservations.');
+    END IF;
 
     FOR sc IN (
         SELECT screening_id, auditorium_id, price
@@ -467,6 +480,8 @@ BEGIN
 END;
 /
 
+-- 6. REVIEWS
+
 DECLARE
     v_rating NUMBER;
     v_count NUMBER := 0;
@@ -498,6 +513,8 @@ END;
 /
 
 COMMIT;
+
+-- 7. VERIFICATION
 
 SELECT 'GENRES' AS table_name, COUNT(*) AS row_count FROM genre
 UNION ALL
