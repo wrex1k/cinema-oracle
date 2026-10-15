@@ -38,7 +38,13 @@ public class SecurityConfig {
                         .requestMatchers(
                                 "/swagger-ui/**",
                                 "/v3/api-docs/**",
+<<<<<<< HEAD
                                 "/swagger-ui.html"
+=======
+                                "/swagger-ui.html",
+                                "/api/movies",
+                                "/api/movies/**"
+>>>>>>> 88bb04517ac672ee8b5751a6f3347a7615c948ff
                         ).permitAll()
                         .anyRequest().authenticated()
                 )
