@@ -17,7 +17,7 @@ interface CinemaCardProps {
 
 const CinemaCard = ({ movie }: CinemaCardProps) => {
   return (
-    <Card className="relative mx-auto w-full max-w-sm pt-0 bg-black h-110 min-w-72">
+    <Card className="relative mx-auto flex w-full max-w-sm min-w-72 min-h-100 flex-col bg-black pt-0">
       <div className="absolute inset-0 z-30 aspect-video" />
 
       <img
@@ -38,13 +38,13 @@ const CinemaCard = ({ movie }: CinemaCardProps) => {
         </CardTitle>
 
         <CardDescription>
-          {movie.durationMinutes} min
+          Duration: {movie.durationMinutes} min
         </CardDescription>
       </CardHeader>
 
       <CardReview>⭐ {movie.averageRating.toFixed(1)}</CardReview>
 
-      <CardFooter>
+      <CardFooter className="mt-auto pb-4">
         <Button className="w-full">Explore More</Button>
       </CardFooter>
     </Card>
