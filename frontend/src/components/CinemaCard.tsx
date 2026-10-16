@@ -10,12 +10,15 @@ import {
   CardReview,
 } from "@/components/ui/card"
 import type { Movie } from "@/types/movie"
+import { useNavigate } from "react-router-dom";
 
 interface CinemaCardProps {
   movie: Movie
 }
 
 const CinemaCard = ({ movie }: CinemaCardProps) => {
+  const navigate = useNavigate();
+
   return (
     <Card className="relative mx-auto flex w-full max-w-sm min-w-72 min-h-100 flex-col bg-black pt-0">
       <div className="absolute inset-0 z-30 aspect-video" />
@@ -45,7 +48,15 @@ const CinemaCard = ({ movie }: CinemaCardProps) => {
       <CardReview>⭐ {movie.averageRating.toFixed(1)}</CardReview>
 
       <CardFooter className="mt-auto pb-4">
-        <Button className="w-full">Explore More</Button>
+        <Button
+          className="w-full"
+          onClick={(e) => {
+            e.stopPropagation();
+            navigate(`/movies/${movie.movieId}`);
+          }}
+        >
+          Explore More
+        </Button>
       </CardFooter>
     </Card>
   )
