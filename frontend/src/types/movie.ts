@@ -7,3 +7,13 @@ export interface Movie {
   poster: Blob;
   averageRating: number;
 }
+
+export interface MovieReview {
+  reviewId: number;
+  movieId: number;
+  customerId: number;
+  reviewerName: string;
+  rating: number;
+  text: string;
+  reviewDate: string;
+}
