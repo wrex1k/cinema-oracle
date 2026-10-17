@@ -23,7 +23,7 @@ public class CustomUserDetailsService implements UserDetailsService {
         String normalizedEmail = email.trim().toLowerCase(Locale.ROOT);
 
         return jdbcTemplate.query(
-                "SELECT email, password_hash FROM customer WHERE email = ?",
+                "SELECT email, password_hash FROM app_user WHERE email = ?",
                 rs -> {
                     if (!rs.next()) {
                         throw new UsernameNotFoundException("User not found");
@@ -32,7 +32,7 @@ public class CustomUserDetailsService implements UserDetailsService {
                     return User.builder()
                             .username(rs.getString("email"))
                             .password(rs.getString("password_hash"))
-                            .authorities("ROLE_CUSTOMER")
+                            .authorities("ROLE_USER")
                             .build();
                 },
                 normalizedEmail

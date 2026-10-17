@@ -3,8 +3,10 @@ package com.fri.cinema_oracle.repository;
 import com.fri.cinema_oracle.entity.Review;
 import org.springframework.data.domain.Pageable;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.PreparedStatementCreator;
 import org.springframework.stereotype.Repository;
 
+import java.sql.Types;
 import java.util.List;
 
 @Repository
@@ -20,13 +22,13 @@ public class ReviewRepository {
         String sql = """
                 SELECT r.review_id,
                        r.movie_id,
-                       r.customer_id,
-                       c.first_name || ' ' || c.last_name AS reviewer_name,
+                       r.user_id,
+                       u.first_name || ' ' || u.last_name AS reviewer_name,
                        r.rating,
                        r.review_text,
                        r.review_date
                 FROM review r
-                JOIN customer c ON c.customer_id = r.customer_id
+                JOIN app_user u ON u.user_id = r.user_id
                 WHERE r.movie_id = ?
                 ORDER BY r.review_date DESC, r.review_id DESC
                 OFFSET ? ROWS FETCH NEXT ? ROWS ONLY
@@ -37,7 +39,7 @@ public class ReviewRepository {
                 (rs, rowNum) -> new Review(
                         rs.getLong("review_id"),
                         rs.getLong("movie_id"),
-                        rs.getLong("customer_id"),
+                        rs.getLong("user_id"),
                         rs.getString("reviewer_name"),
                         rs.getDouble("rating"),
                         rs.getString("review_text"),

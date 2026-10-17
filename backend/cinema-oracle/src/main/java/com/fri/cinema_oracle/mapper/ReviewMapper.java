@@ -9,7 +9,7 @@ public class ReviewMapper {
         return new ReviewResponse(
                 review.getReviewId(),
                 review.getMovieId(),
-                review.getCustomerId(),
+                review.getUserId(),
                 review.getReviewerName(),
                 review.getRating(),
                 review.getText(),

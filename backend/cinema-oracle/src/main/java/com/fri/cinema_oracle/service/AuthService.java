@@ -2,11 +2,10 @@
 package com.fri.cinema_oracle.service;
 
 import com.fri.cinema_oracle.dto.response.AuthResponse;
-import com.fri.cinema_oracle.entity.Customer;
+import com.fri.cinema_oracle.entity.User;
 import org.springframework.dao.EmptyResultDataAccessException;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.security.core.userdetails.User;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -37,7 +36,7 @@ public class AuthService {
         String normalizedLastName = lastName.trim();
 
         Integer count = jdbcTemplate.queryForObject(
-                "SELECT COUNT(*) FROM customer WHERE email = ?",
+                "SELECT COUNT(*) FROM app_user WHERE email = ?",
                 Integer.class,
                 normalizedEmail
         );
@@ -50,17 +49,17 @@ public class AuthService {
         }
 
         jdbcTemplate.update(
-                "INSERT INTO customer (first_name, last_name, email, password_hash) VALUES (?, ?, ?, ?)",
+                "INSERT INTO app_user (first_name, last_name, email, password_hash) VALUES (?, ?, ?, ?)",
                 normalizedFirstName,
                 normalizedLastName,
                 normalizedEmail,
                 passwordEncoder.encode(password)
         );
 
-        Customer customer = jdbcTemplate.queryForObject(
-                "SELECT customer_id, first_name, last_name, email, password_hash FROM customer WHERE email = ?",
-                (rs, rowNum) -> new Customer(
-                        rs.getLong("customer_id"),
+        User user = jdbcTemplate.queryForObject(
+                "SELECT user_id, first_name, last_name, email, password_hash FROM app_user WHERE email = ?",
+                (rs, rowNum) -> new User(
+                        rs.getLong("user_id"),
                         rs.getString("first_name"),
                         rs.getString("last_name"),
                         rs.getString("email"),
@@ -69,33 +68,33 @@ public class AuthService {
                 normalizedEmail
         );
 
-        UserDetails userDetails = User.builder()
+        UserDetails userDetails = org.springframework.security.core.userdetails.User.builder()
                 .username(normalizedEmail)
-                .password(customer != null ? customer.getPasswordHash() : "")
-                .authorities("ROLE_CUSTOMER")
+                .password(user != null ? user.getPasswordHash() : "")
+                .authorities("ROLE_USER")
                 .build();
 
         String token = jwtService.generateToken(userDetails);
 
         return new AuthResponse(
                 token,
-                customer.getCustomerId(),
-                customer.getEmail(),
-                customer.getFirstName(),
-                customer.getLastName()
+                user.getUserId(),
+                user.getEmail(),
+                user.getFirstName(),
+                user.getLastName()
         );
     }
 
     public AuthResponse login(String email, String password) {
         String normalizedEmail = email.trim().toLowerCase(Locale.ROOT);
 
-        Customer customer;
+        User user;
 
         try {
-            customer = jdbcTemplate.queryForObject(
-                    "SELECT customer_id, first_name, last_name, email, password_hash FROM customer WHERE email = ?",
-                    (rs, rowNum) -> new Customer(
-                            rs.getLong("customer_id"),
+            user = jdbcTemplate.queryForObject(
+                    "SELECT user_id, first_name, last_name, email, password_hash FROM app_user WHERE email = ?",
+                    (rs, rowNum) -> new User(
+                            rs.getLong("user_id"),
                             rs.getString("first_name"),
                             rs.getString("last_name"),
                             rs.getString("email"),
@@ -110,27 +109,27 @@ public class AuthService {
             );
         }
 
-        if (customer == null || !passwordEncoder.matches(password, customer.getPasswordHash())) {
+        if (user == null || !passwordEncoder.matches(password, user.getPasswordHash())) {
             throw new ResponseStatusException(
                     HttpStatus.UNAUTHORIZED,
                     "Invalid login credentials"
             );
         }
 
-        UserDetails userDetails = User.builder()
-                .username(customer.getEmail())
-                .password(customer.getPasswordHash())
-                .authorities("ROLE_CUSTOMER")
+        UserDetails userDetails = org.springframework.security.core.userdetails.User.builder()
+                .username(user.getEmail())
+                .password(user.getPasswordHash())
+                .authorities("ROLE_USER")
                 .build();
 
         String token = jwtService.generateToken(userDetails);
 
         return new AuthResponse(
                 token,
-                customer.getCustomerId(),
-                customer.getEmail(),
-                customer.getFirstName(),
-                customer.getLastName()
+                user.getUserId(),
+                user.getEmail(),
+                user.getFirstName(),
+                user.getLastName()
         );
     }
 }

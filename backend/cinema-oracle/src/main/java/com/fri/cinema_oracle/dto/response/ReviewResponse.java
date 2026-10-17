@@ -5,7 +5,7 @@ import java.time.LocalDateTime;
 public record ReviewResponse(
         Long reviewId,
         Long movieId,
-        Long customerId,
+        Long userId,
         String reviewerName,
         Double rating,
         String text,

@@ -10,7 +10,7 @@ import java.time.LocalDateTime;
 public class Review {
     private Long reviewId;
     private Long movieId;
-    private Long customerId;
+    private Long userId;
     private String reviewerName;
     private Double rating;
     private String text;
@@ -22,7 +22,7 @@ public class Review {
     public Review(
             Long reviewId,
             Long movieId,
-            Long customerId,
+            Long userId,
             String reviewerName,
             Double rating,
             String text,
@@ -30,7 +30,7 @@ public class Review {
     ) {
         this.reviewId = reviewId;
         this.movieId = movieId;
-        this.customerId = customerId;
+        this.userId = userId;
         this.reviewerName = reviewerName;
         this.rating = rating;
         this.text = text;

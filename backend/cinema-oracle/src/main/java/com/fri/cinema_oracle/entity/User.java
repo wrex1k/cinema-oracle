@@ -6,19 +6,19 @@ import lombok.Setter;
 
 @Getter
 @Setter
-public class Customer {
+public class User {
 
-    private Long customerId;
+    private Long userId;
     private String firstName;
     private String lastName;
     private String email;
     private String passwordHash;
 
-    public Customer() {
+    public User() {
     }
 
-    public Customer(Long customerId, String firstName, String lastName, String email, String passwordHash) {
-        this.customerId = customerId;
+    public User(Long userId, String firstName, String lastName, String email, String passwordHash) {
+        this.userId = userId;
         this.firstName = firstName;
         this.lastName = lastName;
         this.email = email;
