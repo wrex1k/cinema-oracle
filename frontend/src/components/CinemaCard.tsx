@@ -19,12 +19,16 @@ interface CinemaCardProps {
 const CinemaCard = ({ movie }: CinemaCardProps) => {
   const navigate = useNavigate();
 
+  const imageUrl = movie.poster
+    ? `data:image/jpeg;base64,${movie.poster}`
+    : "/movies/jurassicpark.png";
+
   return (
     <Card className="relative mx-auto flex w-full max-w-sm min-w-72 min-h-100 flex-col bg-black pt-0">
       <div className="absolute inset-0 z-30 aspect-video" />
 
       <img
-        src="/movies/jurassicpark.png"
+        src={imageUrl}
         alt={movie.title}
         className="relative z-20 aspect-video w-full object-cover"
       />
@@ -40,9 +44,7 @@ const CinemaCard = ({ movie }: CinemaCardProps) => {
           {movie.title}
         </CardTitle>
 
-        <CardDescription>
-          Duration: {movie.durationMinutes} min
-        </CardDescription>
+        <CardDescription>Duration: {movie.durationMinutes} min</CardDescription>
       </CardHeader>
 
       <CardReview>⭐ {movie.averageRating.toFixed(1)}</CardReview>
@@ -59,7 +61,7 @@ const CinemaCard = ({ movie }: CinemaCardProps) => {
         </Button>
       </CardFooter>
     </Card>
-  )
-}
+  );
+};
 
-export default CinemaCard
+export default CinemaCard;
