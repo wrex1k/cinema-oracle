@@ -1,6 +1,6 @@
 package com.fri.cinema_oracle.filter;
 
-import com.fri.cinema_oracle.service.CustomUserDetailsService;
+import com.fri.cinema_oracle.security.CustomUserDetailsService;
 import com.fri.cinema_oracle.service.JwtService;
 import io.jsonwebtoken.JwtException;
 import jakarta.servlet.FilterChain;

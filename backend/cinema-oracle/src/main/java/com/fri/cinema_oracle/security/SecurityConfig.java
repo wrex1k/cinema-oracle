@@ -1,4 +1,4 @@
-package com.fri.cinema_oracle.config;
+package com.fri.cinema_oracle.security;
 
 import com.fri.cinema_oracle.filter.JwtAuthenticationFilter;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
