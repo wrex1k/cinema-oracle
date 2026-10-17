@@ -9,6 +9,7 @@ public class MovieMapper {
         return new MovieResponse(
                 movie.getMovieId(),
                 movie.getTitle(),
+                movie.getDescription(),
                 movie.getReleaseDate(),
                 movie.getDurationMinutes(),
                 movie.getPoster(),

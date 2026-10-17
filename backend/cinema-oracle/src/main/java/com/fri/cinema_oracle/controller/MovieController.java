@@ -4,6 +4,7 @@ import com.fri.cinema_oracle.dto.response.MovieResponse;
 import com.fri.cinema_oracle.service.MovieService;
 import org.springframework.data.domain.Pageable;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -22,6 +23,11 @@ public class MovieController {
     @GetMapping
     public List<MovieResponse> findAll(Pageable pageable) {
         return movieService.findAll(pageable);
+    }
+
+    @GetMapping("/{id}")
+    public MovieResponse findById(@PathVariable Long id) {
+        return movieService.findById(id);
     }
 
     @GetMapping("/toprated")

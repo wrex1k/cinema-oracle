@@ -11,6 +11,7 @@ public class Movie {
 
     private Long movieId;
     private String title;
+    private String description;
     private LocalDateTime releaseDate;
     private Integer durationMinutes;
     private byte[] poster;
@@ -19,9 +20,10 @@ public class Movie {
     public Movie() {
     }
 
-    public Movie(Long movieId, String title, LocalDateTime releaseDate, Integer durationMinutes, byte[] poster, Double averageRating) {
+    public Movie(Long movieId, String title, String description, LocalDateTime releaseDate, Integer durationMinutes, byte[] poster, Double averageRating) {
         this.movieId = movieId;
         this.title = title;
+        this.description = description;
         this.releaseDate = releaseDate;
         this.durationMinutes = durationMinutes;
         this.poster = poster;
