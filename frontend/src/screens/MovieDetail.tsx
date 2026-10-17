@@ -1,5 +1,7 @@
 import { useParams, Link } from "react-router-dom";
 import { useState, useEffect } from "react";
+import { apiGet } from "@/lib/api";
+import type { MovieReview } from "@/types/movie";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -10,41 +12,62 @@ import {
 } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
 
-const reviews = [
-  {
-    id: 1,
-    name: "Martin K.",
-    rating: 5,
-    date: "12. 10. 2026",
-    text: "Amazing cinematography and a fantastic story. Definitely worth watching in the cinema!",
-  },
-  {
-    id: 2,
-    name: "Lucia M.",
-    rating: 4,
-    date: "10. 10. 2026",
-    text: "Great atmosphere and performances. Some scenes felt a little too long, but overall a great movie.",
-  },
-  {
-    id: 3,
-    name: "Peter R.",
-    rating: 5,
-    date: "08. 10. 2026",
-    text: "One of the best movies I've seen recently. The visuals and soundtrack are incredible.",
-  },
-];
+type ReviewsResult =
+  | { movieId: string; status: "success"; reviews: MovieReview[] }
+  | { movieId: string; status: "error"; message: string };
 
 function MovieDetail() {
   const { id } = useParams();
+  const [reviewsResult, setReviewsResult] = useState<ReviewsResult | null>(null);
   const [userRating, setUserRating] = useState(0);
   const [reviewText, setReviewText] = useState("");
 
-  const averageRating =
-    reviews.reduce((sum, review) => sum + review.rating, 0) /
-    reviews.length;
+  const currentReviewsResult =
+    id && reviewsResult?.movieId === id ? reviewsResult : null;
+  const reviews =
+    currentReviewsResult?.status === "success"
+      ? currentReviewsResult.reviews
+      : [];
+  const reviewsLoading = Boolean(id) && currentReviewsResult === null;
+  const reviewsError =
+    !id
+      ? "Movie ID is missing."
+      : currentReviewsResult?.status === "error"
+        ? currentReviewsResult.message
+        : null;
+  const averageRating = reviews.length
+    ? reviews.reduce((sum, review) => sum + review.rating, 0) / reviews.length
+    : 0;
 
   useEffect(() => {
     window.scrollTo(0, 0);
+  }, [id]);
+
+  useEffect(() => {
+    if (!id) return;
+
+    let active = true;
+
+    apiGet<MovieReview[]>(`/movies/${id}/reviews?page=0&size=100`)
+      .then((data) => {
+        if (active) {
+          setReviewsResult({ movieId: id, status: "success", reviews: data });
+        }
+      })
+      .catch((error: unknown) => {
+        if (active) {
+          setReviewsResult({
+            movieId: id,
+            status: "error",
+            message:
+              error instanceof Error ? error.message : "Could not load reviews.",
+          });
+        }
+      });
+
+    return () => {
+      active = false;
+    };
   }, [id]);
 
   const handleReviewSubmit = () => {
@@ -212,20 +235,29 @@ function MovieDetail() {
         </Card>
 
         <div className="grid gap-4">
+          {reviewsLoading && (
+            <p className="text-muted-foreground">Loading reviews...</p>
+          )}
+          {reviewsError && (
+            <p role="alert" className="text-destructive">{reviewsError}</p>
+          )}
+          {!reviewsLoading && !reviewsError && reviews.length === 0 && (
+            <p className="text-muted-foreground">No reviews yet.</p>
+          )}
           {reviews.map((review) => (
-            <Card key={review.id} className="border-chart-5 bg-background">
+            <Card key={review.reviewId} className="border-chart-5 bg-background">
               <CardContent className="space-y-3 pt-6">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div className="flex items-center gap-3">
                     <div className="flex size-11 items-center justify-center rounded-full bg-tertiary/15 font-bold text-tertiary">
-                      {review.name.charAt(0)}
+                      {review.reviewerName.charAt(0)}
                     </div>
 
                     <div>
-                      <p className="font-semibold text-foreground">{review.name}</p>
+                      <p className="font-semibold text-foreground">{review.reviewerName}</p>
 
                       <p className="text-xs text-muted-foreground">
-                        {review.date}
+                        {new Date(review.reviewDate).toLocaleDateString()}
                       </p>
                     </div>
                   </div>
