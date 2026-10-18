@@ -1,4 +1,3 @@
-
 package com.fri.cinema_oracle.controller;
 
 import com.fri.cinema_oracle.dto.request.CreateReviewRequest;
@@ -6,6 +5,7 @@ import com.fri.cinema_oracle.dto.request.UpdateReviewRequest;
 import com.fri.cinema_oracle.dto.response.ReviewResponse;
 import com.fri.cinema_oracle.security.CustomUserDetails;
 import com.fri.cinema_oracle.service.ReviewService;
+import io.swagger.v3.oas.annotations.Operation;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
@@ -25,6 +25,10 @@ public class ReviewController {
         this.reviewService = reviewService;
     }
 
+    @Operation(
+            summary = "Get movie reviews",
+            description = "Returns a paginated list of reviews for the specified movie."
+    )
     @GetMapping
     public List<ReviewResponse> findAll(
             @PathVariable Long movieId,
@@ -33,6 +37,10 @@ public class ReviewController {
         return reviewService.findAll(movieId, pageable);
     }
 
+    @Operation(
+            summary = "Create a movie review",
+            description = "Creates a review for the specified movie using the authenticated user's ID and returns the created review."
+    )
     @PostMapping
     public ResponseEntity<ReviewResponse> create(
             @PathVariable Long movieId,
@@ -49,6 +57,10 @@ public class ReviewController {
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
+    @Operation(
+            summary = "Update a movie review",
+            description = "Updates an existing review belonging to the authenticated user for the specified movie."
+    )
     @PatchMapping("/{reviewId}")
     public ResponseEntity<ReviewResponse> update(
             @PathVariable Long movieId,
@@ -66,6 +78,10 @@ public class ReviewController {
         return ResponseEntity.ok(response);
     }
 
+    @Operation(
+            summary = "Delete a movie review",
+            description = "Deletes an existing review belonging to the authenticated user for the specified movie and returns HTTP 204 No Content."
+    )
     @DeleteMapping("/{reviewId}")
     public ResponseEntity<Void> delete(
             @PathVariable Long movieId,
