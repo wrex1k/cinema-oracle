@@ -23,15 +23,7 @@ const Login = () => {
       });
 
       localStorage.setItem("token", user.token);
-      localStorage.setItem(
-        "user",
-        JSON.stringify({
-          userId: user.userId,
-          email: user.email,
-          firstName: user.firstName,
-          lastName: user.lastName,
-        })
-      );
+      localStorage.setItem("user", JSON.stringify(user.userResponse));
 
       navigate("/dashboard", { replace: true });
     } catch (err) {
