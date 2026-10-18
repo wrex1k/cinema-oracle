@@ -8,8 +8,6 @@ public class ReviewMapper {
     public static ReviewResponse toResponse(Review review) {
         return new ReviewResponse(
                 review.getReviewId(),
-                review.getMovieId(),
-                review.getUserId(),
                 review.getReviewerName(),
                 review.getRating(),
                 review.getText(),
