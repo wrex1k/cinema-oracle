@@ -2,6 +2,7 @@
 package com.fri.cinema_oracle.service;
 
 import com.fri.cinema_oracle.dto.response.AuthResponse;
+import com.fri.cinema_oracle.dto.response.UserResponse;
 import com.fri.cinema_oracle.entity.User;
 import org.springframework.dao.EmptyResultDataAccessException;
 import org.springframework.http.HttpStatus;
@@ -78,10 +79,11 @@ public class AuthService {
 
         return new AuthResponse(
                 token,
-                user.getUserId(),
-                user.getEmail(),
-                user.getFirstName(),
-                user.getLastName()
+                new UserResponse(
+                    user.getFirstName(),
+                    user.getLastName(),
+                    user.getEmail()
+                )
         );
     }
 
@@ -126,10 +128,11 @@ public class AuthService {
 
         return new AuthResponse(
                 token,
-                user.getUserId(),
-                user.getEmail(),
-                user.getFirstName(),
-                user.getLastName()
+                new UserResponse(
+                        user.getFirstName(),
+                        user.getLastName(),
+                        user.getEmail()
+                )
         );
     }
 }
