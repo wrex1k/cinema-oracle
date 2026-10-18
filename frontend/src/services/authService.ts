@@ -14,10 +14,11 @@ export interface LoginRequest {
 
 export interface AuthResponse {
   token: string
-  userId: number
-  email: string
-  firstName: string
-  lastName: string
+  userResponse: {
+    firstName: string
+    lastName: string
+    email: string
+  }
 }
 
 export async function registerUser(
