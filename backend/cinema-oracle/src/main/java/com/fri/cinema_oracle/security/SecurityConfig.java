@@ -45,7 +45,9 @@ public class SecurityConfig {
                         .requestMatchers(
                                 HttpMethod.GET,
                                 "/api/movies",
-                                "/api/movies/**"
+                                "/api/movies/**",
+                                "/api/screenings",
+                                "/api/screenings/**"
                         ).permitAll()
 
                         .anyRequest().authenticated()
