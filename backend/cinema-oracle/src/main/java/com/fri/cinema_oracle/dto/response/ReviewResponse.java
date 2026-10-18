@@ -7,7 +7,7 @@ public record ReviewResponse(
         Long movieId,
         Long userId,
         String reviewerName,
-        Double rating,
+        Integer rating,
         String text,
         LocalDateTime reviewDate
 ) {

@@ -12,7 +12,7 @@ public class Review {
     private Long movieId;
     private Long userId;
     private String reviewerName;
-    private Double rating;
+    private Integer rating;
     private String text;
     private LocalDateTime reviewDate;
 
@@ -24,7 +24,7 @@ public class Review {
             Long movieId,
             Long userId,
             String reviewerName,
-            Double rating,
+            Integer rating,
             String text,
             LocalDateTime reviewDate
     ) {

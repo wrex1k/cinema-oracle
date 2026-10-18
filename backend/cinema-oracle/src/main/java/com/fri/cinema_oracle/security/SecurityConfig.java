@@ -35,16 +35,19 @@ public class SecurityConfig {
                                 "/api/auth/register",
                                 "/api/auth/login"
                         ).permitAll()
+
                         .requestMatchers(
                                 "/swagger-ui/**",
                                 "/v3/api-docs/**",
+                                "/swagger-ui.html"
+                        ).permitAll()
 
-                                "/swagger-ui.html",
-
+                        .requestMatchers(
+                                HttpMethod.GET,
                                 "/api/movies",
                                 "/api/movies/**"
-
                         ).permitAll()
+
                         .anyRequest().authenticated()
                 )
                 .addFilterBefore(
