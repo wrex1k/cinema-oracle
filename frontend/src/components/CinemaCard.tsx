@@ -22,20 +22,12 @@ const CinemaCard = ({ movie }: CinemaCardProps) => {
     ? `data:image/jpeg;base64,${movie.poster}`
     : "/movies/jurassicpark.png";
 
-  const imageUrl = movie.poster
-    ? `data:image/jpeg;base64,${movie.poster}`
-    : "/movies/jurassicpark.png";
-
   return (
     <Card className="relative mx-auto flex w-full max-w-sm min-w-72 min-h-100 flex-col bg-black pt-0">
       <div className="absolute inset-0 z-30 aspect-video" />
 
       <img
-<<<<<<< Updated upstream
-        src={imageUrl}
-=======
         src={posterSrc}
->>>>>>> Stashed changes
         alt={movie.title}
         className="relative z-20 aspect-video w-full object-cover"
       />
