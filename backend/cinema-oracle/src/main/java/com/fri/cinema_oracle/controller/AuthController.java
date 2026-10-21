@@ -33,7 +33,8 @@ public class AuthController {
                         request.firstName(),
                         request.lastName(),
                         request.email(),
-                        request.password()
+                        request.password(),
+                        request.birthDate()
                 )
         );
     }

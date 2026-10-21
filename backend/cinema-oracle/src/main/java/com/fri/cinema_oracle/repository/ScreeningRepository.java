@@ -205,9 +205,10 @@ public class ScreeningRepository {
                 INSERT INTO reserved_seat (
                     reservation_id,
                     screening_id,
-                    seat_id
+                    seat_id,
+                    auditorium_id
                 )
-                SELECT ?, sc.screening_id, s.seat_id
+                SELECT ?, sc.screening_id, s.seat_id, sc.auditorium_id
                 FROM screening sc
                 JOIN seat s
                     ON s.auditorium_id = sc.auditorium_id
