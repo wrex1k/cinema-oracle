@@ -20,7 +20,8 @@ public class UserRepository {
                     first_name,
                     last_name,
                     email,
-                    password_hash
+                    password_hash,
+                    birth_date
                 FROM app_user
                 WHERE user_id = ?
                 """;
@@ -32,7 +33,8 @@ public class UserRepository {
                         rs.getString("first_name"),
                         rs.getString("last_name"),
                         rs.getString("email"),
-                        rs.getString("password_hash")
+                        rs.getString("password_hash"),
+                        rs.getDate("birth_date").toLocalDate()
                 ),
                 id
         );

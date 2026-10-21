@@ -1,4 +1,3 @@
-
 package com.fri.cinema_oracle.service;
 
 import com.fri.cinema_oracle.dto.response.AuthResponse;
@@ -12,6 +11,8 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.sql.Date;
+import java.time.LocalDate;
 import java.util.Locale;
 
 @Service
@@ -31,7 +32,7 @@ public class AuthService {
         this.jwtService = jwtService;
     }
 
-    public AuthResponse register(String firstName, String lastName, String email, String password) {
+    public AuthResponse register(String firstName, String lastName, String email, String password, LocalDate birthDate) {
         String normalizedEmail = email.trim().toLowerCase(Locale.ROOT);
         String normalizedFirstName = firstName.trim();
         String normalizedLastName = lastName.trim();
@@ -50,28 +51,30 @@ public class AuthService {
         }
 
         jdbcTemplate.update(
-                "INSERT INTO app_user (first_name, last_name, email, password_hash) VALUES (?, ?, ?, ?)",
+                "INSERT INTO app_user (first_name, last_name, email, password_hash, birth_date) VALUES (?, ?, ?, ?, ?)",
                 normalizedFirstName,
                 normalizedLastName,
                 normalizedEmail,
-                passwordEncoder.encode(password)
+                passwordEncoder.encode(password),
+                Date.valueOf(birthDate)
         );
 
         User user = jdbcTemplate.queryForObject(
-                "SELECT user_id, first_name, last_name, email, password_hash FROM app_user WHERE email = ?",
+                "SELECT user_id, first_name, last_name, email, password_hash, birth_date FROM app_user WHERE email = ?",
                 (rs, rowNum) -> new User(
                         rs.getLong("user_id"),
                         rs.getString("first_name"),
                         rs.getString("last_name"),
                         rs.getString("email"),
-                        rs.getString("password_hash")
+                        rs.getString("password_hash"),
+                        rs.getDate("birth_date").toLocalDate()
                 ),
                 normalizedEmail
         );
 
         UserDetails userDetails = org.springframework.security.core.userdetails.User.builder()
                 .username(normalizedEmail)
-                .password(user != null ? user.getPasswordHash() : "")
+                .password(user.getPasswordHash())
                 .authorities("ROLE_USER")
                 .build();
 
@@ -80,9 +83,10 @@ public class AuthService {
         return new AuthResponse(
                 token,
                 new UserResponse(
-                    user.getFirstName(),
-                    user.getLastName(),
-                    user.getEmail()
+                        user.getFirstName(),
+                        user.getLastName(),
+                        user.getEmail(),
+                        user.getBirthDate()
                 )
         );
     }
@@ -94,13 +98,14 @@ public class AuthService {
 
         try {
             user = jdbcTemplate.queryForObject(
-                    "SELECT user_id, first_name, last_name, email, password_hash FROM app_user WHERE email = ?",
+                    "SELECT user_id, first_name, last_name, email, password_hash, birth_date FROM app_user WHERE email = ?",
                     (rs, rowNum) -> new User(
                             rs.getLong("user_id"),
                             rs.getString("first_name"),
                             rs.getString("last_name"),
                             rs.getString("email"),
-                            rs.getString("password_hash")
+                            rs.getString("password_hash"),
+                            rs.getDate("birth_date").toLocalDate()
                     ),
                     normalizedEmail
             );
@@ -131,7 +136,8 @@ public class AuthService {
                 new UserResponse(
                         user.getFirstName(),
                         user.getLastName(),
-                        user.getEmail()
+                        user.getEmail(),
+                        user.getBirthDate()
                 )
         );
     }
