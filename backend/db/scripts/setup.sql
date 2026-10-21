@@ -5,6 +5,7 @@ BEGIN
         WHERE table_name IN (
                              'SCREENING_ADVERTISEMENT',
                              'REVIEW',
+                             'INVOICE',
                              'PAYMENT',
                              'TICKET',
                              'RESERVED_SEAT',
@@ -33,16 +34,20 @@ BEGIN
         SELECT type_name
         FROM user_types
         WHERE type_name IN (
+                            'T_ID_LIST',
                             'T_LANGUAGES',
-                            'T_TAGS',
+                            'T_FAVOURITE_GENRES',
                             'T_ADDRESS',
+                            'T_BIOGRAPHY',
                             'T_DURATION'
             )
         ORDER BY CASE type_name
-                     WHEN 'T_LANGUAGES' THEN 1
-                     WHEN 'T_TAGS' THEN 2
-                     WHEN 'T_ADDRESS' THEN 3
-                     WHEN 'T_DURATION' THEN 4
+                     WHEN 'T_ID_LIST' THEN 1
+                     WHEN 'T_LANGUAGES' THEN 2
+                     WHEN 'T_FAVOURITE_GENRES' THEN 4
+                     WHEN 'T_ADDRESS' THEN 5
+                     WHEN 'T_BIOGRAPHY' THEN 6
+                     WHEN 'T_DURATION' THEN 7
                      END
         ) LOOP
             EXECUTE IMMEDIATE
@@ -56,60 +61,74 @@ END;
 -- Duration (movie, advertisement): constructor, 3 functions, MAP method for sorting
 
 CREATE OR REPLACE TYPE t_duration AS OBJECT (
-    minutes NUMBER(4),
-    CONSTRUCTOR FUNCTION t_duration(p_hours NUMBER, p_minutes NUMBER) RETURN SELF AS RESULT,
-    MEMBER FUNCTION in_hours RETURN NUMBER,
-    MEMBER FUNCTION to_text RETURN VARCHAR2,
-    MEMBER FUNCTION to_interval RETURN INTERVAL DAY TO SECOND,
-    MAP MEMBER FUNCTION sort_key RETURN NUMBER
-);
+                                                minutes NUMBER(4),
+                                                CONSTRUCTOR FUNCTION t_duration(p_hours NUMBER, p_minutes NUMBER) RETURN SELF AS RESULT,
+                                                MEMBER FUNCTION in_hours RETURN NUMBER,
+                                                MEMBER FUNCTION to_text RETURN VARCHAR2,
+                                                MEMBER FUNCTION to_interval RETURN INTERVAL DAY TO SECOND,
+                                                MAP MEMBER FUNCTION sort_key RETURN NUMBER
+                                            );
 /
 
 CREATE OR REPLACE TYPE BODY t_duration AS
     CONSTRUCTOR FUNCTION t_duration(p_hours NUMBER, p_minutes NUMBER) RETURN SELF AS RESULT IS
-BEGIN
+    BEGIN
         IF p_hours < 0 OR p_minutes < 0 OR (p_hours * 60 + p_minutes) = 0 THEN
             RAISE_APPLICATION_ERROR(-20001, 'Duration must be positive.');
-END IF;
+        END IF;
 
         SELF.minutes := p_hours * 60 + p_minutes;
         RETURN;
-END;
+    END;
 
     MEMBER FUNCTION in_hours RETURN NUMBER IS
-BEGIN
-RETURN ROUND(minutes / 60, 2);
-END;
+    BEGIN
+        RETURN ROUND(minutes / 60, 2);
+    END;
 
     MEMBER FUNCTION to_text RETURN VARCHAR2 IS
-BEGIN
-RETURN TRUNC(minutes / 60) || ' h ' || MOD(minutes, 60) || ' min';
-END;
+    BEGIN
+        RETURN TRUNC(minutes / 60) || ' h ' || MOD(minutes, 60) || ' min';
+    END;
 
     MEMBER FUNCTION to_interval RETURN INTERVAL DAY TO SECOND IS
-BEGIN
-RETURN NUMTODSINTERVAL(minutes, 'MINUTE');
-END;
+    BEGIN
+        RETURN NUMTODSINTERVAL(minutes, 'MINUTE');
+    END;
 
     MAP MEMBER FUNCTION sort_key RETURN NUMBER IS
-BEGIN
-RETURN minutes;
-END;
+    BEGIN
+        RETURN minutes;
+    END;
 END;
 /
 
 CREATE OR REPLACE TYPE t_address AS OBJECT (
-    street  VARCHAR2(100),
-    city    VARCHAR2(60),
-    zip_code VARCHAR2(10),
-    country VARCHAR2(50)
-);
+                                               street  VARCHAR2(100),
+                                               city    VARCHAR2(60),
+                                               zip_code VARCHAR2(10),
+                                               country VARCHAR2(50)
+                                           );
 /
 
-CREATE OR REPLACE TYPE t_tags AS VARRAY(10) OF VARCHAR2(50);
+-- Actor biography (column object in ACTOR)
+CREATE OR REPLACE TYPE t_biography AS OBJECT (
+                                                 birth_date  DATE,
+                                                 death_date  DATE,
+                                                 birth_place VARCHAR2(200)
+                                             );
 /
 
-CREATE OR REPLACE TYPE t_languages AS TABLE OF VARCHAR2(50);
+-- Spoken languages of a movie (VARRAY, max. 10)
+CREATE OR REPLACE TYPE t_languages AS VARRAY(10) OF VARCHAR2(50);
+/
+
+-- Favourite genres of a user (nested table of genre names)
+CREATE OR REPLACE TYPE t_favourite_genres AS TABLE OF VARCHAR2(50);
+/
+
+-- List of IDs (used by create_screening for the advertisements of a screening)
+CREATE OR REPLACE TYPE t_id_list AS TABLE OF NUMBER;
 /
 
 -- 2. TABLES
@@ -125,6 +144,7 @@ CREATE TABLE actor (
                        actor_id  NUMBER GENERATED BY DEFAULT ON NULL AS IDENTITY,
                        first_name VARCHAR2(50) NOT NULL,
                        last_name  VARCHAR2(50) NOT NULL,
+                       biography  t_biography,
                        CONSTRAINT pk_actor PRIMARY KEY (actor_id)
 );
 
@@ -157,10 +177,14 @@ CREATE TABLE app_user (
                           last_name     VARCHAR2(50) NOT NULL,
                           email         VARCHAR2(100) NOT NULL,
                           password_hash VARCHAR2(255) NOT NULL,
+                          birth_date    DATE NOT NULL,
                           address       t_address,
+                          favourite_genres t_favourite_genres,
                           CONSTRAINT pk_app_user PRIMARY KEY (user_id),
-                          CONSTRAINT uq_app_user_email UNIQUE (email)
-);
+                          CONSTRAINT uq_app_user_email UNIQUE (email),
+                          CONSTRAINT ck_app_user_birth_date CHECK (birth_date >= DATE '1900-01-01')
+)
+    NESTED TABLE favourite_genres STORE AS app_user_favourite_genres_nt;
 
 CREATE TABLE movie (
                        movie_id     NUMBER GENERATED BY DEFAULT ON NULL AS IDENTITY,
@@ -169,15 +193,13 @@ CREATE TABLE movie (
                        release_date TIMESTAMP NOT NULL,
                        duration     t_duration NOT NULL,
                        poster       BLOB,
-                       tags         t_tags,
                        languages    t_languages,
                        CONSTRAINT pk_movie PRIMARY KEY (movie_id),
                        CONSTRAINT ck_movie_release_date CHECK (
                            release_date >= TIMESTAMP '1888-01-01 00:00:00'
                                AND release_date < TIMESTAMP '2101-01-01 00:00:00'
                            )
-)
-    NESTED TABLE languages STORE AS movie_languages_nt;
+);
 
 CREATE TABLE movie_genre (
                              movie_id NUMBER NOT NULL,
@@ -190,8 +212,9 @@ CREATE TABLE movie_genre (
 );
 
 CREATE TABLE movie_actor (
-                             movie_id NUMBER NOT NULL,
-                             actor_id NUMBER NOT NULL,
+                             movie_id       NUMBER NOT NULL,
+                             actor_id       NUMBER NOT NULL,
+                             character_name VARCHAR2(200),
                              CONSTRAINT pk_movie_actor PRIMARY KEY (movie_id, actor_id),
                              CONSTRAINT fk_movie_actor_movie
                                  FOREIGN KEY (movie_id) REFERENCES movie (movie_id) ON DELETE CASCADE,
@@ -207,6 +230,8 @@ CREATE TABLE seat (
                       CONSTRAINT pk_seat PRIMARY KEY (seat_id),
                       CONSTRAINT uq_seat_auditorium_row_number
                           UNIQUE (auditorium_id, row_number, seat_number),
+    -- target of the composite FK from reserved_seat (seat must belong to the screening's auditorium)
+                      CONSTRAINT uq_seat_id_auditorium UNIQUE (seat_id, auditorium_id),
                       CONSTRAINT fk_seat_auditorium
                           FOREIGN KEY (auditorium_id) REFERENCES auditorium (auditorium_id)
 );
@@ -219,6 +244,8 @@ CREATE TABLE screening (
                            end_time      TIMESTAMP NOT NULL,
                            price         NUMBER(8,2) NOT NULL,
                            CONSTRAINT pk_screening PRIMARY KEY (screening_id),
+    -- target of the composite FK from reserved_seat
+                           CONSTRAINT uq_screening_id_auditorium UNIQUE (screening_id, auditorium_id),
                            CONSTRAINT fk_screening_movie
                                FOREIGN KEY (movie_id) REFERENCES movie (movie_id),
                            CONSTRAINT fk_screening_auditorium
@@ -244,19 +271,27 @@ CREATE TABLE reservation (
                                  CHECK (status IN ('CREATED', 'CONFIRMED', 'CANCELLED'))
 );
 
+-- The auditorium of the seat is guaranteed by two composite foreign keys:
+--   (screening_id, auditorium_id) -> screening   and   (seat_id, auditorium_id) -> seat
+-- so the seat must be in the same auditorium as the screening (no trigger needed).
 CREATE TABLE reserved_seat (
                                reserved_seat_id NUMBER GENERATED BY DEFAULT ON NULL AS IDENTITY,
                                reservation_id   NUMBER NOT NULL,
                                screening_id     NUMBER NOT NULL,
                                seat_id          NUMBER NOT NULL,
+                               auditorium_id    NUMBER NOT NULL,
                                CONSTRAINT pk_reserved_seat PRIMARY KEY (reserved_seat_id),
                                CONSTRAINT uq_reserved_seat_screening_seat
                                    UNIQUE (screening_id, seat_id),
                                CONSTRAINT fk_reserved_seat_reservation
                                    FOREIGN KEY (reservation_id, screening_id)
                                        REFERENCES reservation (reservation_id, screening_id) ON DELETE CASCADE,
+                               CONSTRAINT fk_reserved_seat_screening
+                                   FOREIGN KEY (screening_id, auditorium_id)
+                                       REFERENCES screening (screening_id, auditorium_id),
                                CONSTRAINT fk_reserved_seat_seat
-                                   FOREIGN KEY (seat_id) REFERENCES seat (seat_id)
+                                   FOREIGN KEY (seat_id, auditorium_id)
+                                       REFERENCES seat (seat_id, auditorium_id)
 );
 
 CREATE TABLE ticket (
@@ -289,6 +324,29 @@ CREATE TABLE payment (
                              CHECK (status IN ('PENDING', 'PAID', 'FAILED', 'REFUNDED'))
 );
 
+-- Invoices (XML document per payment). A cancelled invoice (storno) keeps its XML,
+-- has status CANCELLED and the time of cancellation in cancelled_at.
+CREATE TABLE invoice (
+                         invoice_id     NUMBER GENERATED BY DEFAULT ON NULL AS IDENTITY,
+                         payment_id     NUMBER NOT NULL,
+                         invoice_number VARCHAR2(30) NOT NULL,
+                         issue_date     TIMESTAMP DEFAULT SYSTIMESTAMP NOT NULL,
+                         status         VARCHAR2(20) DEFAULT 'ISSUED' NOT NULL,
+                         cancelled_at   TIMESTAMP,
+                         invoice_xml    XMLTYPE NOT NULL,
+                         CONSTRAINT pk_invoice PRIMARY KEY (invoice_id),
+                         CONSTRAINT uq_invoice_payment UNIQUE (payment_id),
+                         CONSTRAINT uq_invoice_number UNIQUE (invoice_number),
+                         CONSTRAINT fk_invoice_payment
+                             FOREIGN KEY (payment_id) REFERENCES payment (payment_id),
+                         CONSTRAINT ck_invoice_status CHECK (status IN ('ISSUED', 'CANCELLED')),
+                         CONSTRAINT ck_invoice_cancellation CHECK (
+                             (status = 'ISSUED' AND cancelled_at IS NULL)
+                                 OR (status = 'CANCELLED' AND cancelled_at IS NOT NULL AND cancelled_at >= issue_date)
+                             )
+)
+    XMLTYPE COLUMN invoice_xml STORE AS BINARY XML;
+
 CREATE TABLE review (
                         review_id    NUMBER GENERATED BY DEFAULT ON NULL AS IDENTITY,
                         movie_id     NUMBER NOT NULL,
@@ -306,7 +364,7 @@ CREATE TABLE review (
 );
 
 CREATE OR REPLACE TRIGGER trg_review_text_length
-BEFORE INSERT OR UPDATE ON review
+    BEFORE INSERT OR UPDATE ON review
     FOR EACH ROW
 BEGIN
     IF DBMS_LOB.GETLENGTH(:NEW.review_text) > 1000 THEN
@@ -338,91 +396,180 @@ CREATE INDEX idx_screening_auditorium_time ON screening (auditorium_id, start_ti
 CREATE INDEX idx_reservation_user ON reservation (user_id);
 CREATE INDEX idx_reservation_screening ON reservation (screening_id);
 CREATE INDEX idx_reserved_seat_reservation ON reserved_seat (reservation_id, screening_id);
-CREATE INDEX idx_reserved_seat_seat ON reserved_seat (seat_id);
+CREATE INDEX idx_reserved_seat_seat ON reserved_seat (seat_id, auditorium_id);
 CREATE INDEX idx_ticket_ticket_type ON ticket (ticket_type_id);
 CREATE INDEX idx_review_user ON review (user_id);
 CREATE INDEX idx_screening_advertisement_advertisement
     ON screening_advertisement (advertisement_id);
 
 -- 4. TRIGGERS
+-- (The former trg_reserved_seat_auditorium_check was removed: the seat/auditorium rule is now
+--  enforced declaratively by the composite foreign keys of reserved_seat.)
 
--- 4.1 Check whether the reserved seat belongs to the screening's auditorium
-
-CREATE OR REPLACE TRIGGER trg_reserved_seat_auditorium_check
-BEFORE INSERT OR UPDATE OF seat_id, screening_id ON reserved_seat
-    FOR EACH ROW
-DECLARE
-v_count NUMBER;
-BEGIN
-SELECT COUNT(*)
-INTO v_count
-FROM seat s
-         JOIN screening sc ON sc.auditorium_id = s.auditorium_id
-WHERE s.seat_id = :NEW.seat_id
-  AND sc.screening_id = :NEW.screening_id;
-
-IF v_count = 0 THEN
-        RAISE_APPLICATION_ERROR(
-            -20010,
-            'Seat ' || :NEW.seat_id ||
-            ' does not belong to the auditorium of screening ' ||
-            :NEW.screening_id || '.'
-        );
-END IF;
-END trg_reserved_seat_auditorium_check;
-/
-
--- 4.2 Prevent overlapping screenings in the same auditorium using a compound trigger
+-- 4.1 Prevent overlapping screenings in the same auditorium using a compound trigger
 
 CREATE OR REPLACE TRIGGER trg_screening_overlap
-FOR INSERT OR UPDATE OF auditorium_id, start_time, end_time ON screening
+    FOR INSERT OR UPDATE OF auditorium_id, start_time, end_time ON screening
     COMPOUND TRIGGER
 
     TYPE t_screening_record IS RECORD (
-    screening_id screening.screening_id%TYPE,
-    auditorium_id screening.auditorium_id%TYPE,
-    start_time screening.start_time%TYPE,
-    end_time screening.end_time%TYPE
-    );
+                                          screening_id screening.screening_id%TYPE,
+                                          auditorium_id screening.auditorium_id%TYPE,
+                                          start_time screening.start_time%TYPE,
+                                          end_time screening.end_time%TYPE
+                                      );
 
-TYPE t_screening_records IS TABLE OF t_screening_record
+    TYPE t_screening_records IS TABLE OF t_screening_record
         INDEX BY PLS_INTEGER;
 
     g_screenings t_screening_records;
 
-    AFTER EACH ROW IS
-        v_index PLS_INTEGER := g_screenings.COUNT + 1;
+AFTER EACH ROW IS
+    v_index PLS_INTEGER := g_screenings.COUNT + 1;
 BEGIN
-        g_screenings(v_index).screening_id := :NEW.screening_id;
-        g_screenings(v_index).auditorium_id := :NEW.auditorium_id;
-        g_screenings(v_index).start_time := :NEW.start_time;
-        g_screenings(v_index).end_time := :NEW.end_time;
+    g_screenings(v_index).screening_id := :NEW.screening_id;
+    g_screenings(v_index).auditorium_id := :NEW.auditorium_id;
+    g_screenings(v_index).start_time := :NEW.start_time;
+    g_screenings(v_index).end_time := :NEW.end_time;
 END AFTER EACH ROW;
 
     AFTER STATEMENT IS
         v_count NUMBER;
-BEGIN
-FOR i IN 1 .. g_screenings.COUNT LOOP
-SELECT COUNT(*)
-INTO v_count
-FROM screening sc
-WHERE sc.auditorium_id = g_screenings(i).auditorium_id
-  AND sc.screening_id <> g_screenings(i).screening_id
-  AND sc.start_time < g_screenings(i).end_time
-  AND sc.end_time > g_screenings(i).start_time;
+    BEGIN
+        FOR i IN 1 .. g_screenings.COUNT LOOP
+                SELECT COUNT(*)
+                INTO v_count
+                FROM screening sc
+                WHERE sc.auditorium_id = g_screenings(i).auditorium_id
+                  AND sc.screening_id <> g_screenings(i).screening_id
+                  AND sc.start_time < g_screenings(i).end_time
+                  AND sc.end_time > g_screenings(i).start_time;
 
-IF v_count > 0 THEN
-                g_screenings.DELETE;
+                IF v_count > 0 THEN
+                    g_screenings.DELETE;
 
-                RAISE_APPLICATION_ERROR(
-                    -20020,
-                    'The screening overlaps with another screening in the same auditorium.'
-                );
-END IF;
-END LOOP;
+                    RAISE_APPLICATION_ERROR(
+                            -20020,
+                            'The screening overlaps with another screening in the same auditorium.'
+                    );
+                END IF;
+            END LOOP;
 
         g_screenings.DELETE;
-END AFTER STATEMENT;
+    END AFTER STATEMENT;
 
-END trg_screening_overlap;
+    END trg_screening_overlap;
+/
+
+-- 4.2 Minimum user age: 15 years. A CHECK constraint cannot reference SYSDATE
+-- (non-deterministic), so the rule is enforced by a trigger on every insert / birth_date change.
+
+CREATE OR REPLACE TRIGGER trg_app_user_min_age
+    BEFORE INSERT OR UPDATE OF birth_date ON app_user
+    FOR EACH ROW
+BEGIN
+    IF ADD_MONTHS(TRUNC(:NEW.birth_date), 15 * 12) > TRUNC(SYSDATE) THEN
+        RAISE_APPLICATION_ERROR(-20040, 'User must be at least 15 years old.');
+    END IF;
+END trg_app_user_min_age;
+/
+
+-- 4.3 Actor biography: the date of death must not precede the date of birth
+
+CREATE OR REPLACE TRIGGER trg_actor_biography_dates
+    BEFORE INSERT OR UPDATE OF biography ON actor
+    FOR EACH ROW
+BEGIN
+    IF :NEW.biography IS NOT NULL
+        AND :NEW.biography.birth_date IS NOT NULL
+        AND :NEW.biography.death_date IS NOT NULL
+        AND :NEW.biography.death_date < :NEW.biography.birth_date THEN
+        RAISE_APPLICATION_ERROR(-20041, 'Date of death must not be earlier than date of birth.');
+    END IF;
+END trg_actor_biography_dates;
+/
+
+-- 5. PROCEDURES
+
+-- 5.1 Creates a screening and its advertisements. end_time is calculated:
+--     start_time + movie duration + total duration of the advertisements + 15 minute break.
+--     Returns the new screening_id and the calculated end_time.
+
+CREATE OR REPLACE PROCEDURE create_screening (
+    p_movie_id          IN  NUMBER,
+    p_auditorium_id     IN  NUMBER,
+    p_start_time        IN  TIMESTAMP,
+    p_price             IN  NUMBER,
+    p_advertisement_ids IN  t_id_list,
+    p_screening_id      OUT NUMBER,
+    p_end_time          OUT TIMESTAMP
+) AS
+    c_break_minutes CONSTANT NUMBER := 15;
+    v_movie_minutes NUMBER;
+    v_ads_minutes   NUMBER := 0;
+    v_ad_count      PLS_INTEGER := 0;
+    v_distinct      PLS_INTEGER := 0;
+    v_found         PLS_INTEGER := 0;
+BEGIN
+    BEGIN
+        SELECT m.duration.minutes
+        INTO v_movie_minutes
+        FROM movie m
+        WHERE m.movie_id = p_movie_id;
+    EXCEPTION
+        WHEN NO_DATA_FOUND THEN
+            RAISE_APPLICATION_ERROR(-20050, 'Movie ' || p_movie_id || ' does not exist.');
+    END;
+
+    IF p_advertisement_ids IS NOT NULL AND p_advertisement_ids.COUNT > 0 THEN
+        v_ad_count := p_advertisement_ids.COUNT;
+
+        SELECT COUNT(DISTINCT t.column_value)
+        INTO v_distinct
+        FROM TABLE(p_advertisement_ids) t;
+
+        IF v_distinct <> v_ad_count THEN
+            RAISE_APPLICATION_ERROR(-20052, 'Advertisement IDs must be unique.');
+        END IF;
+
+        SELECT COUNT(*), NVL(SUM(a.duration.minutes), 0)
+        INTO v_found, v_ads_minutes
+        FROM advertisement a
+        WHERE a.advertisement_id IN (SELECT t.column_value FROM TABLE(p_advertisement_ids) t);
+
+        IF v_found <> v_distinct THEN
+            RAISE_APPLICATION_ERROR(-20051, 'Some advertisement IDs do not exist.');
+        END IF;
+    END IF;
+
+    p_end_time := p_start_time + NUMTODSINTERVAL(v_movie_minutes + v_ads_minutes + c_break_minutes, 'MINUTE');
+
+    INSERT INTO screening (movie_id, auditorium_id, start_time, end_time, price)
+    VALUES (p_movie_id, p_auditorium_id, p_start_time, p_end_time, p_price)
+    RETURNING screening_id INTO p_screening_id;
+
+    FOR i IN 1 .. v_ad_count LOOP
+            INSERT INTO screening_advertisement (screening_id, advertisement_id, display_order)
+            VALUES (p_screening_id, p_advertisement_ids(i), i);
+        END LOOP;
+END create_screening;
+/
+
+-- 5.2 Cancels (storno) an issued invoice and stores the time of cancellation
+
+CREATE OR REPLACE PROCEDURE cancel_invoice (
+    p_invoice_id   IN NUMBER,
+    p_cancelled_at IN TIMESTAMP DEFAULT SYSTIMESTAMP
+) AS
+BEGIN
+    UPDATE invoice
+    SET status = 'CANCELLED',
+        cancelled_at = p_cancelled_at
+    WHERE invoice_id = p_invoice_id
+      AND status = 'ISSUED';
+
+    IF SQL%ROWCOUNT = 0 THEN
+        RAISE_APPLICATION_ERROR(-20060, 'Invoice ' || p_invoice_id || ' does not exist or is already cancelled.');
+    END IF;
+END cancel_invoice;
 /

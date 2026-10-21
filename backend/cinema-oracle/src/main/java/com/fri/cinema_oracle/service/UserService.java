@@ -43,7 +43,8 @@ public class UserService {
         return new UserResponse(
                 user.getFirstName(),
                 user.getLastName(),
-                user.getEmail()
+                user.getEmail(),
+                user.getBirthDate()
         );
     }
 
@@ -71,7 +72,8 @@ public class UserService {
         return new UserResponse(
                 user.getFirstName(),
                 user.getLastName(),
-                user.getEmail()
+                user.getEmail(),
+                user.getBirthDate()
         );
     }
 }
