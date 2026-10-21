@@ -5,6 +5,7 @@ export interface RegisterRequest {
   lastName: string
   email: string
   password: string
+  birthDate: string
 }
 
 export interface LoginRequest {
@@ -18,6 +19,10 @@ export interface AuthResponse {
     firstName: string
     lastName: string
     email: string
+<<<<<<< Updated upstream
+=======
+    birthDate: string
+>>>>>>> Stashed changes
   }
 }
 

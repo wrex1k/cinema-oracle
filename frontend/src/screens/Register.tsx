@@ -10,6 +10,7 @@ const Register = () => {
   const [lastName, setLastName] = useState("")
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
+  const [birthDate, setBirthDate] = useState("")
 
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState("")
@@ -27,6 +28,7 @@ const Register = () => {
         lastName: lastName.trim(),
         email: email.trim(),
         password,
+        birthDate
       })
 
       localStorage.setItem("token", user.token)
@@ -134,7 +136,22 @@ const Register = () => {
               <p className="text-xs text-muted-foreground">
                 Password must contain at least 8 characters.
               </p>
-            </div>
+
+            <label htmlFor="birthDate" className="text-sm font-medium text-foreground">
+                  Birthday
+                </label>
+                <input
+                  id="birthDate"
+                  name="birthDate"
+                  value={birthDate}
+                  onChange={(e) => setBirthDate(e.target.value)}
+                  type="text"
+                  autoComplete="given-name"
+                  placeholder="Date"
+                  required
+                  className="w-full rounded-lg border border-input bg-background px-4 py-3 text-sm text-foreground outline-none transition focus:border-tertiary focus:ring-2 focus:ring-tertiary/20"
+                />
+              </div>
 
             {error && (
               <p
