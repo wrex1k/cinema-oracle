@@ -2,8 +2,9 @@ package com.fri.cinema_oracle.controller;
 
 import com.fri.cinema_oracle.dto.response.MovieResponse;
 import com.fri.cinema_oracle.service.MovieService;
-import org.springframework.data.domain.Pageable;
 import io.swagger.v3.oas.annotations.Operation;
+import org.springframework.data.domain.Pageable;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -26,8 +27,8 @@ public class MovieController {
             description = "Returns a paginated list of movies with their available movie details."
     )
     @GetMapping
-    public List<MovieResponse> findAll(Pageable pageable) {
-        return movieService.findAll(pageable);
+    public ResponseEntity<List<MovieResponse>> findAll(Pageable pageable) {
+        return ResponseEntity.ok(movieService.findAll(pageable));
     }
 
     @Operation(
@@ -35,8 +36,8 @@ public class MovieController {
             description = "Returns the details of a specific movie identified by its ID."
     )
     @GetMapping("/{id}")
-    public MovieResponse findById(@PathVariable Long id) {
-        return movieService.findById(id);
+    public ResponseEntity<MovieResponse> findById(@PathVariable Long id) {
+        return ResponseEntity.ok(movieService.findById(id));
     }
 
     @Operation(
@@ -44,8 +45,8 @@ public class MovieController {
             description = "Returns a paginated list of the highest-rated movies."
     )
     @GetMapping("/toprated")
-    public List<MovieResponse> findTopRated(Pageable pageable) {
-        return movieService.findTopRated(pageable);
+    public ResponseEntity<List<MovieResponse>> findTopRated(Pageable pageable) {
+        return ResponseEntity.ok(movieService.findTopRated(pageable));
     }
 
     @Operation(
@@ -53,7 +54,7 @@ public class MovieController {
             description = "Returns a paginated list of the newest movies."
     )
     @GetMapping("/newest")
-    public List<MovieResponse> findNewest(Pageable pageable) {
-        return movieService.findNewest(pageable);
+    public ResponseEntity<List<MovieResponse>> findNewest(Pageable pageable) {
+        return ResponseEntity.ok(movieService.findNewest(pageable));
     }
 }
