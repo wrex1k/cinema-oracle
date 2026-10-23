@@ -30,11 +30,11 @@ public class ReviewController {
             description = "Returns a paginated list of reviews for the specified movie."
     )
     @GetMapping
-    public List<ReviewResponse> findAll(
+    public ResponseEntity<List<ReviewResponse>> findAll(
             @PathVariable Long movieId,
             Pageable pageable
     ) {
-        return reviewService.findAll(movieId, pageable);
+        return ResponseEntity.ok(reviewService.findAll(movieId, pageable));
     }
 
     @Operation(

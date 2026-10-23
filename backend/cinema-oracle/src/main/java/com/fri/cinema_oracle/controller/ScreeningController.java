@@ -1,6 +1,7 @@
 package com.fri.cinema_oracle.controller;
 
 import com.fri.cinema_oracle.dto.request.ReserveSeatRequest;
+import com.fri.cinema_oracle.dto.response.PaymentResponse;
 import com.fri.cinema_oracle.dto.response.ScreeningResponse;
 import com.fri.cinema_oracle.dto.response.SeatResponse;
 import com.fri.cinema_oracle.security.CustomUserDetails;
@@ -8,6 +9,8 @@ import com.fri.cinema_oracle.service.ScreeningService;
 import io.swagger.v3.oas.annotations.Operation;
 import jakarta.validation.Valid;
 import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
@@ -28,12 +31,12 @@ public class ScreeningController {
             description = "Returns a list of screenings scheduled for the specified date. The date must use the ISO format YYYY-MM-DD."
     )
     @GetMapping
-    public List<ScreeningResponse> getAllByDate(
+    public ResponseEntity<List<ScreeningResponse>> getAllByDate(
             @RequestParam
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
             String date
     ) {
-        return screeningService.getAllByDate(date);
+        return ResponseEntity.ok(screeningService.getAllByDate(date));
     }
 
     @Operation(
@@ -41,26 +44,28 @@ public class ScreeningController {
             description = "Returns the seats available for reservation for the specified screening."
     )
     @GetMapping("/{screeningId}/seat")
-    public List<SeatResponse> findAvailableSeat(
+    public ResponseEntity<List<SeatResponse>> findAvailableSeat(
             @PathVariable Long screeningId
     ) {
-        return screeningService.findAvailableSeat(screeningId);
+        return ResponseEntity.ok(screeningService.findAvailableSeat(screeningId));
     }
 
     @Operation(
             summary = "Reserve a seat",
-            description = "Reserves a seat for the specified screening on behalf of the authenticated user and returns the reservation ID."
+            description = "Reserves the selected seats for the specified screening on behalf of the authenticated user, calculates the total payment amount based on the screening price and number of selected seats, creates a payment marked as PAID, generates an invoice containing the reservation, customer, movie, seat and payment details as XML through a procedure, and returns the payment details including the associated invoice ID."
     )
     @PostMapping("/{screeningId}/seat")
-    public Long reserveSeat(
+    public ResponseEntity<PaymentResponse> reserveSeat(
             @PathVariable Long screeningId,
             @AuthenticationPrincipal CustomUserDetails customUserDetails,
-            @Valid @RequestBody ReserveSeatRequest request
+            @Valid @RequestBody List<ReserveSeatRequest> requests
     ) {
-        return screeningService.reserveSeat(
+        PaymentResponse payment = screeningService.reserveSeats(
                 screeningId,
                 customUserDetails.getUserId(),
-                request
+                requests
         );
+
+        return ResponseEntity.status(HttpStatus.CREATED).body(payment);
     }
 }

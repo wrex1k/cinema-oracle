@@ -1,13 +1,17 @@
 
 package com.fri.cinema_oracle.repository;
 
+import com.fri.cinema_oracle.dto.request.ReserveSeatRequest;
 import com.fri.cinema_oracle.dto.response.ScreeningResponse;
 import com.fri.cinema_oracle.dto.response.SeatResponse;
+import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
 import org.springframework.jdbc.support.KeyHolder;
 import org.springframework.stereotype.Repository;
+import org.springframework.web.server.ResponseStatusException;
 
+import java.math.BigDecimal;
 import java.sql.PreparedStatement;
 import java.sql.Timestamp;
 import java.time.LocalDate;
@@ -166,16 +170,29 @@ public class ScreeningRepository {
         return count != null && count > 0;
     }
 
-    public Long reserveSeat(
+    public BigDecimal getScreeningPrice(Long screeningId) {
+        String sql = """
+            SELECT price
+            FROM screening
+            WHERE screening_id = ?
+            """;
+
+        return jdbcTemplate.queryForObject(
+                sql,
+                BigDecimal.class,
+                screeningId
+        );
+    }
+
+    public Long reserveSeats(
             Long screeningId,
             Long userId,
-            Integer rowNumber,
-            Integer seatNumber
+            List<ReserveSeatRequest> requests
     ) {
         String reservationSql = """
-                INSERT INTO reservation (user_id, screening_id)
-                VALUES (?, ?)
-                """;
+            INSERT INTO reservation (user_id, screening_id)
+            VALUES (?, ?)
+            """;
 
         KeyHolder keyHolder = new GeneratedKeyHolder();
 
@@ -202,33 +219,42 @@ public class ScreeningRepository {
         Long reservationId = key.longValue();
 
         String seatSql = """
-                INSERT INTO reserved_seat (
-                    reservation_id,
-                    screening_id,
-                    seat_id,
-                    auditorium_id
-                )
-                SELECT ?, sc.screening_id, s.seat_id, sc.auditorium_id
-                FROM screening sc
-                JOIN seat s
-                    ON s.auditorium_id = sc.auditorium_id
-                WHERE sc.screening_id = ?
-                  AND s.row_number = ?
-                  AND s.seat_number = ?
-                """;
+            INSERT INTO reserved_seat (
+                reservation_id,
+                screening_id,
+                seat_id,
+                auditorium_id
+            )
+            SELECT ?, sc.screening_id, s.seat_id, sc.auditorium_id
+            FROM screening sc
+            JOIN seat s
+                ON s.auditorium_id = sc.auditorium_id
+            WHERE sc.screening_id = ?
+              AND s.row_number = ?
+              AND s.seat_number = ?
+              AND NOT EXISTS (
+                  SELECT 1
+                  FROM reserved_seat rs
+                  WHERE rs.screening_id = sc.screening_id
+                    AND rs.seat_id = s.seat_id
+              )
+            """;
 
-        int inserted = jdbcTemplate.update(
-                seatSql,
-                reservationId,
-                screeningId,
-                rowNumber,
-                seatNumber
-        );
-
-        if (inserted == 0) {
-            throw new IllegalArgumentException(
-                    "Screening or seat does not exist."
+        for (ReserveSeatRequest request : requests) {
+            int inserted = jdbcTemplate.update(
+                    seatSql,
+                    reservationId,
+                    screeningId,
+                    request.rowNumber(),
+                    request.seatNumber()
             );
+
+            if (inserted == 0) {
+                throw new ResponseStatusException(
+                        HttpStatus.CONFLICT,
+                        "A selected seat is unavailable."
+                );
+            }
         }
 
         return reservationId;

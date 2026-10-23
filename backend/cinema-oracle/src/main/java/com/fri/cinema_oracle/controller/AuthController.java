@@ -22,7 +22,7 @@ public class AuthController {
 
     @Operation(
             summary = "Register a new user",
-            description = "Creates a new user account and returns a JWT token along with the user's first name, last name, and email address."
+            description = "Creates a new user account and returns a JWT token along with the user's first name, last name, email address and birthday."
     )
     @PostMapping("/register")
     public ResponseEntity<AuthResponse> register(
@@ -41,14 +41,12 @@ public class AuthController {
 
     @Operation(
             summary = "Log in a user",
-            description = "Authenticates a user using email and password and returns a JWT token along with the user's first name, last name, and email address."
+            description = "Authenticates a user using email and password and returns a JWT token along with the user's first name, last name, email address and birthday."
     )
     @PostMapping("/login")
     public ResponseEntity<AuthResponse> login(
             @Valid @RequestBody LoginRequest request) {
 
-        return ResponseEntity.ok(
-                authService.login(request.email(), request.password())
-        );
+        return ResponseEntity.ok(authService.login(request.email(), request.password()));
     }
 }
