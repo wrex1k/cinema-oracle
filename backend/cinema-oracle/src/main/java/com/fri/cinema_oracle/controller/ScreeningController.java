@@ -52,7 +52,7 @@ public class ScreeningController {
 
     @Operation(
             summary = "Reserve a seat",
-            description = "Reserves the selected seats for the specified screening on behalf of the authenticated user and creates a pending payment."
+            description = "Reserves the selected seats for the specified screening on behalf of the authenticated user, calculates the total payment amount based on the screening price and number of selected seats, creates a payment marked as PAID, generates an invoice containing the reservation, customer, movie, seat and payment details as XML through a procedure, and returns the payment details including the associated invoice ID."
     )
     @PostMapping("/{screeningId}/seat")
     public ResponseEntity<PaymentResponse> reserveSeat(

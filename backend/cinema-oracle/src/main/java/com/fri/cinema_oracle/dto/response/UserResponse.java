@@ -6,6 +6,6 @@ public record UserResponse(
         String firstName,
         String lastName,
         String email,
-        LocalDate birthDay
+        LocalDate birthDate
 ) {
 }
