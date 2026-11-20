@@ -1,7 +1,8 @@
+
 import { useParams, Link } from "react-router-dom";
 import { useState, useEffect } from "react";
-import { apiGet } from "@/lib/api";
-import type { MovieReview } from "@/types/movie";
+import { apiGet, apiPost } from "@/lib/api";
+import type { Movie, MovieReview } from "@/types/movie";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -12,56 +13,58 @@ import {
 } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
 
-type ReviewsResult =
-  | { movieId: string; status: "success"; reviews: MovieReview[] }
-  | { movieId: string; status: "error"; message: string };
-
 function MovieDetail() {
-  const { id } = useParams();
-  const [reviewsResult, setReviewsResult] = useState<ReviewsResult | null>(null);
+  const { id } = useParams<{ id: string }>();
+
+  const [movie, setMovie] = useState<Movie | null>(null);
+  const [movieLoading, setMovieLoading] = useState(true);
+  const [movieError, setMovieError] = useState<string | null>(null);
+
+  const [reviews, setReviews] = useState<MovieReview[]>([]);
+  const [reviewsLoading, setReviewsLoading] = useState(true);
+  const [reviewsError, setReviewsError] = useState<string | null>(null);
+
   const [userRating, setUserRating] = useState(0);
   const [reviewText, setReviewText] = useState("");
 
-  const currentReviewsResult =
-    id && reviewsResult?.movieId === id ? reviewsResult : null;
-  const reviews =
-    currentReviewsResult?.status === "success"
-      ? currentReviewsResult.reviews
-      : [];
-  const reviewsLoading = Boolean(id) && currentReviewsResult === null;
-  const reviewsError =
-    !id
-      ? "Movie ID is missing."
-      : currentReviewsResult?.status === "error"
-        ? currentReviewsResult.message
-        : null;
-  const averageRating = reviews.length
-    ? reviews.reduce((sum, review) => sum + review.rating, 0) / reviews.length
-    : 0;
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+
+  const token = localStorage.getItem("token");
+  const user = JSON.parse(localStorage.getItem("user") || "null");
+  const isAuthenticated = Boolean(token && user);
 
   useEffect(() => {
     window.scrollTo(0, 0);
-  }, [id]);
 
-  useEffect(() => {
-    if (!id) return;
+    if (!id) {
+      setMovieError("Movie ID is missing.");
+      setMovieLoading(false);
+      return;
+    }
 
     let active = true;
 
-    apiGet<MovieReview[]>(`/movies/${id}/reviews?page=0&size=100`)
+    setMovieLoading(true);
+    setMovieError(null);
+    setMovie(null);
+
+    apiGet<Movie>(`/movies/${id}`)
       .then((data) => {
         if (active) {
-          setReviewsResult({ movieId: id, status: "success", reviews: data });
+          setMovie(data);
         }
       })
       .catch((error: unknown) => {
         if (active) {
-          setReviewsResult({
-            movieId: id,
-            status: "error",
-            message:
-              error instanceof Error ? error.message : "Could not load reviews.",
-          });
+          setMovieError(
+            error instanceof Error ? error.message : "Could not load movie."
+          );
+        }
+      })
+      .finally(() => {
+        if (active) {
+          setMovieLoading(false);
         }
       });
 
@@ -70,18 +73,115 @@ function MovieDetail() {
     };
   }, [id]);
 
-  const handleReviewSubmit = () => {
-    if (userRating === 0 || !reviewText.trim()) return;
+  useEffect(() => {
+    if (!id) {
+      setReviewsLoading(false);
+      return;
+    }
 
-    console.log({
-      movieId: id,
-      rating: userRating,
-      comment: reviewText,
-    });
+    let active = true;
 
-    setUserRating(0);
-    setReviewText("");
+    setReviewsLoading(true);
+    setReviewsError(null);
+    setReviews([]);
+
+    apiGet<MovieReview[]>(`/movies/${id}/reviews?page=0&size=100`)
+      .then((data) => {
+        if (active) {
+          setReviews(data);
+        }
+      })
+      .catch((error: unknown) => {
+        if (active) {
+          setReviewsError(
+            error instanceof Error ? error.message : "Could not load reviews."
+          );
+        }
+      })
+      .finally(() => {
+        if (active) {
+          setReviewsLoading(false);
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [id]);
+
+  const handleReviewSubmit = async () => {
+    if (!id || userRating === 0 || !reviewText.trim()) return;
+
+    setSubmitting(true);
+    setSubmitError(null);
+
+    try {
+      const createdReview = await apiPost<MovieReview>(
+        `/movies/${id}/reviews`,
+        {
+          rating: userRating,
+          text: reviewText.trim(),
+        }
+      );
+
+      setReviews((previous) => [createdReview, ...previous]);
+
+      setUserRating(0);
+      setReviewText("");
+
+      try {
+        const updatedMovie = await apiGet<Movie>(`/movies/${id}`);
+        setMovie(updatedMovie);
+      } catch {
+        // Recenzia už bola úspešne uložená.
+      }
+    } catch (error: unknown) {
+      setSubmitError(
+        error instanceof Error ? error.message : "Could not submit review."
+      );
+    } finally {
+      setSubmitting(false);
+    }
   };
+
+  if (movieLoading) {
+    return (
+      <main className="app-container py-10">
+        <p className="text-muted-foreground">Loading movie...</p>
+      </main>
+    );
+  }
+
+  if (movieError || !movie) {
+    return (
+      <main className="app-container py-10">
+        <p role="alert" className="text-destructive">
+          {movieError ?? "Movie not found."}
+        </p>
+
+        <Link
+          to="/"
+          className="mt-4 inline-flex text-sm text-muted-foreground hover:text-foreground"
+        >
+          ← Back to movies
+        </Link>
+      </main>
+    );
+  }
+
+  const posterSrc = movie.poster
+    ? `data:image/jpeg;base64,${movie.poster}`
+    : "/movies/jurassicpark.png";
+
+  const releaseYear = movie.releaseDate
+    ? new Date(movie.releaseDate).getFullYear()
+    : "Unknown";
+
+  const averageRating =
+    movie.averageRating ??
+    (reviews.length
+      ? reviews.reduce((sum, review) => sum + review.rating, 0) / reviews.length
+      : null);
 
   return (
     <main className="app-container space-y-12 py-10 text-foreground">
@@ -96,25 +196,20 @@ function MovieDetail() {
       <section className="grid gap-8 md:grid-cols-[280px_1fr] lg:gap-12">
         <div className="overflow-hidden rounded-xl border border-chart-5 bg-card shadow-2xl">
           <img
-            src="/movies/jurassicpark.png"
-            alt="Jurassic Park poster"
+            src={posterSrc}
+            alt={`${movie.title} poster`}
             className="h-full max-h-107.5 w-full object-cover"
           />
         </div>
 
         <div className="flex flex-col justify-center gap-5">
-          <div className="flex flex-wrap gap-2">
-            <Badge variant="secondary">Adventure</Badge>
-            <Badge variant="secondary">Sci-Fi</Badge>
-          </div>
-
           <div className="space-y-3">
             <h1 className="text-4xl font-extrabold tracking-tight md:text-5xl">
-              Jurassic Park
+              {movie.title}
             </h1>
 
             <p className="text-sm text-muted-foreground">
-              1993 <span className="mx-2">•</span> 127 min
+              {releaseYear} <span className="mx-2">•</span> {movie.durationMinutes} min
             </p>
           </div>
 
@@ -124,7 +219,9 @@ function MovieDetail() {
 
               <div>
                 <p className="text-sm font-bold">
-                  {averageRating.toFixed(1)}
+                  {averageRating !== null
+                    ? Number(averageRating).toFixed(1)
+                    : "—"}
                   <span className="text-sm font-normal text-muted-foreground">
                     /5
                   </span>
@@ -141,27 +238,24 @@ function MovieDetail() {
             <h2 className="text-lg font-semibold">Description</h2>
 
             <p className="leading-7 text-muted-foreground">
-              An ambitious theme park brings prehistoric creatures back to
-              life. When the security systems fail, the visitors must fight
-              to survive in a world where humans are no longer at the top
-              of the food chain.
+              {movie.description || "No description available."}
             </p>
           </div>
 
           <div className="grid grid-cols-2 gap-4 border-t border-chart-5 pt-5 sm:grid-cols-3">
             <div>
               <p className="text-sm text-muted-foreground">Release year</p>
-              <p className="mt-1 font-semibold">1993</p>
+              <p className="mt-1 font-semibold">{releaseYear}</p>
             </div>
 
             <div>
               <p className="text-sm text-muted-foreground">Duration</p>
-              <p className="mt-1 font-semibold">127 minutes</p>
+              <p className="mt-1 font-semibold">{movie.durationMinutes} minutes</p>
             </div>
 
             <div>
               <p className="text-sm text-muted-foreground">Movie ID</p>
-              <p className="mt-1 font-semibold">{id}</p>
+              <p className="mt-1 font-semibold">{movie.movieId}</p>
             </div>
           </div>
         </div>
@@ -185,54 +279,83 @@ function MovieDetail() {
           <Badge variant="secondary">{reviews.length} reviews</Badge>
         </div>
 
-        <Card id="write-review" className="border-chart-5 bg-background">
-          <CardHeader>
-            <CardTitle className="text-foreground text-xl md:text-4xl font-bold">Write your review</CardTitle>
-          </CardHeader>
+        {isAuthenticated ? (
+          <Card id="write-review" className="border-chart-5 bg-background">
+            <CardHeader>
+              <CardTitle className="text-foreground text-xl md:text-4xl font-bold">Write your review</CardTitle>
+            </CardHeader>
 
-          <CardContent className="space-y-5">
-            <div className="space-y-2">
-              <p className="text-sm md:text-xl font-medium text-muted-foreground">Your rating</p>
+            <CardContent className="space-y-5">
+              <div className="space-y-2">
+                <p className="text-sm md:text-xl font-medium text-muted-foreground">Your rating</p>
 
-              <div className="flex gap-1" aria-label="Choose your rating">
-                {[1, 2, 3, 4, 5].map((star) => (
-                  <button
-                    key={star}
-                    type="button"
-                    aria-label={`${star} out of 5 stars`}
-                    aria-pressed={userRating === star}
-                    onClick={() => setUserRating(star)}
-                    className={`text-3xl transition hover:scale-110 ${
-                      star <= userRating
-                        ? "text-chart-5"
-                        : "text-muted-foreground hover:text-chart-5"
-                    }`}
-                  >
-                    ★
-                  </button>
-                ))}
+                <div className="flex gap-1" aria-label="Choose your rating">
+                  {[1, 2, 3, 4, 5].map((star) => (
+                    <button
+                      key={star}
+                      type="button"
+                      aria-label={`${star} out of 5 stars`}
+                      aria-pressed={userRating === star}
+                      onClick={() => setUserRating(star)}
+                      className={`text-3xl transition hover:scale-110 ${
+                        star <= userRating
+                          ? "text-chart-5"
+                          : "text-muted-foreground hover:text-chart-5"
+                      }`}
+                    >
+                      ★
+                    </button>
+                  ))}
+                </div>
               </div>
-            </div>
 
-            <div className="space-y-2">
-              <Textarea
-                id="review-text"
-                placeholder="What did you think about this movie?"
-                value={reviewText}
-                onChange={(e) => setReviewText(e.target.value)}
-                className="min-h-28 border-chart-5 bg-background resize-none"
-              />
-            </div>
+              <div className="space-y-2">
+                <Textarea
+                  id="review-text"
+                  placeholder="What did you think about this movie?"
+                  value={reviewText}
+                  onChange={(e) => setReviewText(e.target.value)}
+                  className="min-h-28 border-chart-5 bg-background resize-none text-foreground"
+                />
+              </div>
 
-            <Button
-              onClick={handleReviewSubmit}
-              disabled={userRating === 0 || !reviewText.trim()}
-              className="w-full bg-tertiary text-white hover:bg-tertiary/90 sm:w-auto"
-            >
-              Submit review
-            </Button>
-          </CardContent>
-        </Card>
+              {submitError && (
+                <p role="alert" className="text-sm text-destructive">
+                  {submitError}
+                </p>
+              )}
+
+              <Button
+                onClick={handleReviewSubmit}
+                disabled={submitting || userRating === 0 || !reviewText.trim()}
+                className="w-full bg-tertiary text-white hover:bg-tertiary/90 sm:w-auto"
+              >
+                {submitting ? "Submitting..." : "Submit review"}
+              </Button>
+            </CardContent>
+          </Card>
+        ) : (
+          <Card className="border-chart-5 bg-background">
+            <CardContent className="flex flex-wrap items-center justify-between gap-4 py-6">
+              <div>
+                <h3 className="font-semibold text-foreground">
+                  Want to write a review?
+                </h3>
+
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Sign in to rate this movie and share your opinion.
+                </p>
+              </div>
+
+              <Link
+                to="/login"
+                className="inline-flex items-center justify-center rounded-md bg-tertiary px-4 py-2 text-sm font-medium text-white transition hover:bg-tertiary/90"
+              >
+                Sign in
+              </Link>
+            </CardContent>
+          </Card>
+        )}
 
         <div className="grid gap-4">
           {reviewsLoading && (
@@ -244,20 +367,22 @@ function MovieDetail() {
           {!reviewsLoading && !reviewsError && reviews.length === 0 && (
             <p className="text-muted-foreground">No reviews yet.</p>
           )}
-          {reviews.map((review) => (
+          {!reviewsLoading && reviews.map((review) => (
             <Card key={review.reviewId} className="border-chart-5 bg-background">
               <CardContent className="space-y-3 pt-6">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div className="flex items-center gap-3">
                     <div className="flex size-11 items-center justify-center rounded-full bg-tertiary/15 font-bold text-tertiary">
-                      {review.reviewerName.charAt(0)}
+                      {review.reviewerName?.charAt(0).toUpperCase() ?? "?"}
                     </div>
 
                     <div>
                       <p className="font-semibold text-foreground">{review.reviewerName}</p>
 
                       <p className="text-xs text-muted-foreground">
-                        {new Date(review.reviewDate).toLocaleDateString()}
+                        {review.reviewDate
+                          ? new Date(review.reviewDate).toLocaleDateString()
+                          : ""}
                       </p>
                     </div>
                   </div>

@@ -4,7 +4,7 @@ export interface Movie {
   description: string;
   releaseDate: string;
   durationMinutes: number;
-  poster: Blob;
+  poster: string | null;
   averageRating: number;
 }
 
