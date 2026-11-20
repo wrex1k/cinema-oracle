@@ -12,7 +12,7 @@ import java.sql.Types;
 import java.util.List;
 
 @Repository
-public class ReviewRepository {
+public class    ReviewRepository {
 
     private final JdbcTemplate jdbcTemplate;
 
@@ -62,6 +62,25 @@ public class ReviewRepository {
         );
 
         return reviews.isEmpty() ? null : reviews.getFirst();
+    }
+
+    public boolean existsByMovieAndUser(Long movieId, Long userId) {
+        String sql = """
+            SELECT CASE WHEN EXISTS (
+                SELECT 1
+                FROM review r
+                WHERE r.movie_id = ?
+                  AND r.user_id = ?
+            ) THEN 1 ELSE 0 END
+            FROM dual
+            """;
+
+        return Boolean.TRUE.equals(jdbcTemplate.queryForObject(
+                sql,
+                Boolean.class,
+                movieId,
+                userId
+        ));
     }
 
     public double findGlobalAverageRating() {

@@ -36,6 +36,13 @@ public class ReviewService {
             Integer rating,
             String text
     ) {
+        if (reviewRepository.existsByMovieAndUser(movieId, userId)) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "You have already reviewed this movie"
+            );
+        }
+
         Review review = reviewRepository.create(movieId, userId, rating, text);
 
         return ReviewMapper.toResponse(review);
