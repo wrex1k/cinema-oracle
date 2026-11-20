@@ -25,8 +25,9 @@ function MovieDetail() {
   const [reviewsError, setReviewsError] = useState<string | null>(null);
 
   const [userRating, setUserRating] = useState(0);
+  const [hoverRating, setHoverRating] = useState(0);
   const [reviewText, setReviewText] = useState("");
-
+  
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
@@ -296,11 +297,13 @@ function MovieDetail() {
                       type="button"
                       aria-label={`${star} out of 5 stars`}
                       aria-pressed={userRating === star}
+                      onMouseEnter={() => setHoverRating(star)}
+                      onMouseLeave={() => setHoverRating(0)}
                       onClick={() => setUserRating(star)}
                       className={`text-3xl transition hover:scale-110 ${
-                        star <= userRating
-                          ? "text-chart-5"
-                          : "text-muted-foreground hover:text-chart-5"
+                        star <= (hoverRating || userRating)
+                          ? "text-yellow-400"
+                          : "text-muted-foreground"
                       }`}
                     >
                       ★
@@ -388,20 +391,20 @@ function MovieDetail() {
                   </div>
 
                   <div
-                    className="font-semibold text-chart-5"
-                    aria-label={`Rating: ${review.rating} out of 5`}
-                  >
-                    {"★".repeat(review.rating)}
+                      className="font-semibold text-yellow-400"
+                      aria-label={`Rating: ${review.rating} out of 5`}
+                    >
+                      {"★".repeat(review.rating)}
 
-                    <span className="text-muted-foreground">
-                      {"★".repeat(5 - review.rating)}
-                    </span>
+                      <span className="text-muted-foreground">
+                        {"★".repeat(5 - review.rating)}
+                      </span>
 
-                    <span className="ml-2 text-sm text-foreground">
-                      {review.rating}/5
-                    </span>
+                      <span className="ml-2 text-sm text-foreground">
+                        {review.rating}/5
+                      </span>
+                    </div>
                   </div>
-                </div>
 
                 <p className="leading-7 text-muted-foreground">
                   {review.text}

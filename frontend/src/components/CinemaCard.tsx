@@ -46,7 +46,10 @@ const CinemaCard = ({ movie }: CinemaCardProps) => {
         <CardDescription>Duration: {movie.durationMinutes} min</CardDescription>
       </CardHeader>
 
-      <CardReview>⭐ {movie.averageRating.toFixed(1)}</CardReview>
+      <CardReview>
+        <span className="text-yellow-400">★</span>{" "}
+        {movie.averageRating.toFixed(1)}
+      </CardReview>
 
       <CardFooter className="mt-auto pb-4">
         <Button
