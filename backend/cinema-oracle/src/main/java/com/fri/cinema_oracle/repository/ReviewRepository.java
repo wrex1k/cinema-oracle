@@ -64,6 +64,35 @@ public class ReviewRepository {
         return reviews.isEmpty() ? null : reviews.getFirst();
     }
 
+    public double findGlobalAverageRating() {
+        String sql = """
+            SELECT NVL(AVG(rating), 0)
+            FROM review
+            """;
+
+        return jdbcTemplate.queryForObject(sql, Double.class);
+    }
+
+    public double findAverageRating(Long movieId) {
+        String sql = """
+            SELECT NVL(AVG(rating), 0)
+            FROM review
+            WHERE movie_id = ?
+            """;
+
+        return jdbcTemplate.queryForObject(sql, Double.class, movieId);
+    }
+
+    public long countByMovieId(Long movieId) {
+        String sql = """
+            SELECT COUNT(*)
+            FROM review
+            WHERE movie_id = ?
+            """;
+
+        return jdbcTemplate.queryForObject(sql, Long.class, movieId);
+    }
+
     public Review create(Long movieId, Long userId, Integer rating, String text) {
         String insertSql = """
                 BEGIN
