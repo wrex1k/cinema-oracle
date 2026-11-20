@@ -145,7 +145,7 @@ const Register = () => {
                   name="birthDate"
                   value={birthDate}
                   onChange={(e) => setBirthDate(e.target.value)}
-                  type="text"
+                  type="date"
                   autoComplete="given-name"
                   placeholder="Date"
                   required
