@@ -17,3 +17,26 @@ export interface MovieReview {
   text: string;
   reviewDate: string;
 }
+
+export interface MovieScreening {
+  screeningId: number;
+  movieId: number;
+  movieTitle: string;
+  startTime: string;
+  endTime: string;
+  auditoriumName: string;
+  price: number;
+}
+
+export const auditoriumTypes = [
+  "Screen A1",
+  "Screen A2",
+  "Screen A3",
+  "Screen A4",
+  "Screen B1",
+  "Screen B2",
+  "Screen B3",
+  "Screen B4",
+  "Screen IMAX",
+  "Screen VIP",
+];
