@@ -4,7 +4,8 @@ import { Link } from "react-router-dom";
 import { apiGet } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import type { Screening, auditoriumTypes } from "@/types/movie";
+import type { MovieScreening } from "@/types/movie";
+import { auditoriumTypes } from "@/types/movie";
 
 function CinemaTable() {
   const [selectedDate, setSelectedDate] = useState(() => {
@@ -18,7 +19,7 @@ function CinemaTable() {
   });
 
   const [selectedAuditorium, setSelectedAuditorium] = useState("All screens");
-  const [screenings, setScreenings] = useState<Screening[]>([]);
+  const [screenings, setScreenings] = useState<MovieScreening[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
@@ -47,7 +48,7 @@ function CinemaTable() {
     setLoading(true);
     setError(null);
 
-    apiGet<Screening[]>(`/screenings?date=${selectedDate}`)
+    apiGet<MovieScreening[]>(`/screenings?date=${selectedDate}`)
       .then((data) => {
         if (active) {
           setScreenings(
