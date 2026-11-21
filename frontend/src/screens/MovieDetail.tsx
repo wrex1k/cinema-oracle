@@ -1,8 +1,7 @@
-
 import { useParams, Link } from "react-router-dom";
 import { useState, useEffect } from "react";
 import { apiGet, apiPost } from "@/lib/api";
-import type { Movie, MovieReview } from "@/types/movie";
+import type { Movie, MovieReview, MovieScreening } from "@/types/movie";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -12,6 +11,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
+
 
 function MovieDetail() {
   const { id } = useParams<{ id: string }>();
@@ -23,6 +23,9 @@ function MovieDetail() {
   const [reviews, setReviews] = useState<MovieReview[]>([]);
   const [reviewsLoading, setReviewsLoading] = useState(true);
   const [reviewsError, setReviewsError] = useState<string | null>(null);
+
+  const [screenings, setScreenings] = useState<MovieScreening[]>([]);
+  const [screeningsLoading, setScreeningsLoading] = useState(false);
 
   const [userRating, setUserRating] = useState(0);
   const [hoverRating, setHoverRating] = useState(0);
@@ -110,6 +113,27 @@ function MovieDetail() {
     };
   }, [id]);
 
+  useEffect(() => {
+    if (!id) return;
+    let active = true;
+    setScreeningsLoading(true);
+
+    const today = new Date().toISOString().slice(0, 10);
+    apiGet<MovieScreening[]>(`/screenings?date=${today}`)
+      .then((data) => {
+        if (!active) return;
+        setScreenings(data.filter((s) => s.movieId === Number(id)));
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (active) setScreeningsLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [id]);
+
   const handleReviewSubmit = async () => {
     if (!id || userRating === 0 || !reviewText.trim()) return;
 
@@ -134,7 +158,7 @@ function MovieDetail() {
         const updatedMovie = await apiGet<Movie>(`/movies/${id}`);
         setMovie(updatedMovie);
       } catch {
-        // Recenzia už bola úspešne uložená.
+        // Review was saved
       }
     } catch (error: unknown) {
       setSubmitError(
@@ -184,9 +208,14 @@ function MovieDetail() {
       ? reviews.reduce((sum, review) => sum + review.rating, 0) / reviews.length
       : null);
 
+  const formatPrice = (val: number) =>
+    new Intl.NumberFormat("en-IE", {
+      style: "currency",
+      currency: "EUR",
+    }).format(val);
+
   return (
     <main className="app-container space-y-12 py-10 text-foreground">
-
       <Link
         to="/"
         className="inline-flex items-center gap-2 text-sm text-muted-foreground transition hover:bg-tertiary hover:text-foreground"
@@ -217,7 +246,6 @@ function MovieDetail() {
           {/* Rating and review button */}
           <div className="flex flex-wrap items-center gap-3">
             <div className="flex items-center gap-2 rounded-lg border border-chart-4 bg-chart-5 px-4 py-3">
-
               <div>
                 <p className="text-sm font-bold">
                   {averageRating !== null
@@ -260,6 +288,76 @@ function MovieDetail() {
             </div>
           </div>
         </div>
+      </section>
+
+      {/* Showtimes & Screenings Section */}
+      <section className="space-y-4 rounded-2xl border border-white/10 bg-[#242424] p-6 text-white shadow-xl">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <span className="text-xs font-semibold uppercase tracking-wider text-tertiary">
+              Cinema Screenings
+            </span>
+            <h2 className="text-2xl font-bold">Today's Showtimes & Tickets</h2>
+          </div>
+
+          <Link
+            to="/program"
+            className="inline-flex h-9 items-center justify-center rounded-md border border-white/10 px-4 py-2 text-sm font-medium text-white hover:bg-white/10"
+          >
+            View Full Program
+          </Link>
+        </div>
+
+        {screeningsLoading && (
+          <p className="text-sm text-white/50">Loading showtimes...</p>
+        )}
+
+        {!screeningsLoading && screenings.length === 0 && (
+          <p className="text-sm text-white/50">
+            No screenings scheduled for today. Check the <Link to="/program" className="text-tertiary underline">Program</Link> for upcoming dates!
+          </p>
+        )}
+
+        {!screeningsLoading && screenings.length > 0 && (
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {screenings.map((screening) => (
+              <div
+                key={screening.screeningId}
+                className="flex flex-col justify-between rounded-xl border border-white/10 bg-[#1c1c1c] p-5 transition hover:border-tertiary/50"
+              >
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-lg font-bold text-white">
+                      {new Date(screening.startTime).toLocaleTimeString("en-GB", {
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      })}
+                    </span>
+                    <Badge variant="outline" className="border-tertiary/40 text-tertiary">
+                      {screening.auditoriumName}
+                    </Badge>
+                  </div>
+                  <p className="text-xs text-white/50">
+                    Ends at {new Date(screening.endTime).toLocaleTimeString("en-GB", {
+                      hour: "2-digit",
+                      minute: "2-digit",
+                    })}
+                  </p>
+                  <p className="text-base font-bold text-tertiary">
+                    {formatPrice(screening.price)}
+                  </p>
+                </div>
+
+                <Link
+                  to={`/cinema/${screening.screeningId}`}
+                  className="mt-4 inline-flex h-9 w-full items-center justify-center rounded-md bg-tertiary px-4 py-2 text-sm font-bold text-white hover:bg-tertiary/90"
+                >
+                  Select Seats
+                </Link>
+              </div>
+            ))}
+          </div>
+        )}
       </section>
 
       {/* Reviews */}
@@ -391,20 +489,20 @@ function MovieDetail() {
                   </div>
 
                   <div
-                      className="font-semibold text-yellow-400"
-                      aria-label={`Rating: ${review.rating} out of 5`}
-                    >
-                      {"★".repeat(review.rating)}
+                    className="font-semibold text-yellow-400"
+                    aria-label={`Rating: ${review.rating} out of 5`}
+                  >
+                    {"★".repeat(review.rating)}
 
-                      <span className="text-muted-foreground">
-                        {"★".repeat(5 - review.rating)}
-                      </span>
+                    <span className="text-muted-foreground">
+                      {"★".repeat(5 - review.rating)}
+                    </span>
 
-                      <span className="ml-2 text-sm text-foreground">
-                        {review.rating}/5
-                      </span>
-                    </div>
+                    <span className="ml-2 text-sm text-foreground">
+                      {review.rating}/5
+                    </span>
                   </div>
+                </div>
 
                 <p className="leading-7 text-muted-foreground">
                   {review.text}

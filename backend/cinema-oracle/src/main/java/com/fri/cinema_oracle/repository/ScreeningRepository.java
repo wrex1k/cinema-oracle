@@ -1,4 +1,3 @@
-
 package com.fri.cinema_oracle.repository;
 
 import com.fri.cinema_oracle.dto.request.ReserveSeatRequest;
@@ -16,6 +15,7 @@ import java.sql.PreparedStatement;
 import java.sql.Timestamp;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 public class ScreeningRepository {
@@ -64,6 +64,41 @@ public class ScreeningRepository {
                 startOfDay,
                 startOfNextDay
         );
+    }
+
+    public Optional<ScreeningResponse> findById(Long screeningId) {
+        String sql = """
+                SELECT
+                    s.screening_id,
+                    s.movie_id,
+                    m.title AS movie_title,
+                    s.start_time,
+                    s.end_time,
+                    a.name AS auditorium_name,
+                    s.price
+                FROM screening s
+                JOIN movie m
+                    ON m.movie_id = s.movie_id
+                JOIN auditorium a
+                    ON a.auditorium_id = s.auditorium_id
+                WHERE s.screening_id = ?
+                """;
+
+        List<ScreeningResponse> results = jdbcTemplate.query(
+                sql,
+                (rs, rowNum) -> new ScreeningResponse(
+                        rs.getLong("screening_id"),
+                        rs.getLong("movie_id"),
+                        rs.getString("movie_title"),
+                        rs.getTimestamp("start_time").toLocalDateTime(),
+                        rs.getTimestamp("end_time").toLocalDateTime(),
+                        rs.getString("auditorium_name"),
+                        rs.getBigDecimal("price")
+                ),
+                screeningId
+        );
+
+        return results.stream().findFirst();
     }
 
     public List<SeatResponse> findAvailableSeats(Long screeningId) {

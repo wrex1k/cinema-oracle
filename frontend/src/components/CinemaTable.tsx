@@ -319,12 +319,12 @@ function CinemaTable() {
                       </p>
                     </div>
 
-                    <Button
-                      type="button"
-                      className="bg-tertiary text-white hover:bg-tertiary/90"
+                    <Link
+                      to={`/cinema/${screening.screeningId}`}
+                      className="inline-flex h-9 items-center justify-center rounded-md bg-tertiary px-4 py-2 text-sm font-semibold text-white transition hover:bg-tertiary/90 shadow-sm"
                     >
                       Select seats
-                    </Button>
+                    </Link>
                   </div>
                 </CardContent>
               </Card>

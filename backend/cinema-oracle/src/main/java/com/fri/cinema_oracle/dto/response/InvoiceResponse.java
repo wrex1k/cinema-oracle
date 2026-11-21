@@ -8,6 +8,7 @@ public record InvoiceResponse(
         String invoiceNumber,
         LocalDateTime issueDate,
         String status,
-        LocalDateTime cancelledAt
+        LocalDateTime cancelledAt,
+        String invoiceXml
 ) {
 }

@@ -40,6 +40,17 @@ public class ScreeningController {
     }
 
     @Operation(
+            summary = "Get screening by ID",
+            description = "Returns the details of a specific screening."
+    )
+    @GetMapping("/{screeningId}")
+    public ResponseEntity<ScreeningResponse> getById(
+            @PathVariable Long screeningId
+    ) {
+        return ResponseEntity.ok(screeningService.getById(screeningId));
+    }
+
+    @Operation(
             summary = "Get available seats",
             description = "Returns the seats available for reservation for the specified screening."
     )

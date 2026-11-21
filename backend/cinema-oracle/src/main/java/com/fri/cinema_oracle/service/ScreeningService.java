@@ -53,6 +53,21 @@ public class ScreeningService {
         return screeningRepository.findAllByDate(parsedDate);
     }
 
+    public ScreeningResponse getById(Long screeningId) {
+        if (screeningId == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Screening ID is required."
+            );
+        }
+
+        return screeningRepository.findById(screeningId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Screening does not exist."
+                ));
+    }
+
     public List<SeatResponse> findAvailableSeat(Long screeningId) {
         return screeningRepository.findAvailableSeats(screeningId);
     }

@@ -1,4 +1,3 @@
-
 import { Routes, Route } from "react-router-dom";
 
 import Home from "./Home";
@@ -8,6 +7,7 @@ import Register from "./Register";
 import Login from "./Login";
 import Dashboard from "./Dashboard";
 import MovieDetail from "./MovieDetail";
+import CinemaScreen from "./CinemaScreen";
 
 function App() {
   return (
@@ -18,6 +18,7 @@ function App() {
       <Route path="/login" element={<Login />} />
       <Route path="/dashboard" element={<Dashboard />} />
       <Route path="/movies/:id" element={<MovieDetail />} />
+      <Route path="/cinema/:screeningId" element={<CinemaScreen />} />
       <Route path="*" element={<Error />} />
     </Routes>
   );
