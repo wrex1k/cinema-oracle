@@ -19,24 +19,24 @@ TMDB_POSTER_SIZE = "w780"           # w92, w154, w185, w342, w500, w780, origina
 TMDB_THREADS = 8                    # súbežné požiadavky
 
 # TESTOVACIA KONFIGURÁCIA
-MOVIES = 20
+""" MOVIES = 20
 CAST_PER_MOVIE = 3
 USERS = 200
 HISTORY_DAYS = 365
 FUTURE_DAYS = 7
 MIN_USER_AGE = 15
 USER_AGE_SPAN = 60
-RANDOM_SEED = 42
+RANDOM_SEED = 42 """
 
 # PÔVODNÁ KONFIGURÁCIA
-""" MOVIES = 300
+MOVIES = 300
 CAST_PER_MOVIE = None
 USERS = 2000
 HISTORY_DAYS = 365
 FUTURE_DAYS = 365
 MIN_USER_AGE = 15
 USER_AGE_SPAN = 60
-RANDOM_SEED = 42 """
+RANDOM_SEED = 42
 
 # KINO
 HALLS = [                           # sála, rady, miesta v rade
