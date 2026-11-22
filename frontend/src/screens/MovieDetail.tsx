@@ -202,11 +202,9 @@ function MovieDetail() {
     ? new Date(movie.releaseDate).getFullYear()
     : "Unknown";
 
-  const averageRating =
-    movie.averageRating ??
-    (reviews.length
-      ? reviews.reduce((sum, review) => sum + review.rating, 0) / reviews.length
-      : null);
+  const averageRating = reviews.length
+    ? reviews.reduce((sum, review) => sum + review.rating, 0) / reviews.length
+    : 0;
 
   const formatPrice = (val: number) =>
     new Intl.NumberFormat("en-IE", {
@@ -248,9 +246,7 @@ function MovieDetail() {
             <div className="flex items-center gap-2 rounded-lg border border-chart-4 bg-chart-5 px-4 py-3">
               <div>
                 <p className="text-sm font-bold">
-                  {averageRating !== null
-                    ? Number(averageRating).toFixed(1)
-                    : "—"}
+                  {averageRating.toFixed(1)}
                   <span className="text-sm font-normal text-muted-foreground">
                     /5
                   </span>

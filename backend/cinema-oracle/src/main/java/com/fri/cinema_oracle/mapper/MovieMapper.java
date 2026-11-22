@@ -13,7 +13,7 @@ public class MovieMapper {
                 movie.getReleaseDate(),
                 movie.getDurationMinutes(),
                 movie.getPoster(),
-                movie.getAverageRating()
+                movie.getAverageRating() != null ? movie.getAverageRating() : 0.0
         );
     }
 }

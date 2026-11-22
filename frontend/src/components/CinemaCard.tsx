@@ -48,7 +48,7 @@ const CinemaCard = ({ movie }: CinemaCardProps) => {
 
       <CardReview>
         <span className="text-yellow-400">★</span>{" "}
-        {movie.averageRating.toFixed(1)}
+        {(movie.averageRating ?? 0).toFixed(1)}
       </CardReview>
 
       <CardFooter className="mt-auto pb-4">

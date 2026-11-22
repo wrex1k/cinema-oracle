@@ -1,9 +1,10 @@
+
 FROM maven:3.9-eclipse-temurin-24 AS build
 
 WORKDIR /app
 
-COPY pom.xml .
-COPY src ./src
+COPY cinema-oracle/pom.xml ./pom.xml
+COPY cinema-oracle/src ./src
 
 RUN mvn clean package -DskipTests
 
