@@ -36,10 +36,18 @@ export async function registerUser(
 
   if (!response.ok) {
     const error = await response.json().catch(() => null)
+    const messages = error?.messages
+    const validationMessage =
+      messages && typeof messages === "object"
+        ? Object.values(messages).find(
+            (message): message is string => typeof message === "string"
+          )
+        : undefined
 
     throw new Error(
       error?.message ??
       error?.detail ??
+      validationMessage ??
       (response.status === 409
         ? "An account with this email already exists."
         : "Registration failed. Please try again.")

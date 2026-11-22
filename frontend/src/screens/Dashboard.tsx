@@ -45,6 +45,7 @@ export default function Dashboard() {
   // Password edit state
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
+  const [confirmNewPassword, setConfirmNewPassword] = useState("");
   const [passwordMessage, setPasswordMessage] = useState<string | null>(null);
   const [passwordError, setPasswordError] = useState<string | null>(null);
   const [passwordSaving, setPasswordSaving] = useState(false);
@@ -120,10 +121,14 @@ export default function Dashboard() {
       await apiPatch("/users/me/change-password", {
         currentPassword,
         newPassword,
+        confirmNewPassword,
+        passwordMatching: newPassword === confirmNewPassword,
+        passwordDifferent: currentPassword !== newPassword,
       });
       setPasswordMessage("Password changed successfully!");
       setCurrentPassword("");
       setNewPassword("");
+      setConfirmNewPassword("");
     } catch (err: unknown) {
       setPasswordError(err instanceof Error ? err.message : "Could not change password.");
     } finally {
@@ -468,9 +473,20 @@ export default function Dashboard() {
                   />
                 </div>
 
+                <div className="space-y-1.5">
+                  <label className="text-xs font-medium text-white/70">Confirm New Password</label>
+                  <input
+                    type="password"
+                    value={confirmNewPassword}
+                    onChange={(e) => setConfirmNewPassword(e.target.value)}
+                    required
+                    className="w-full rounded-lg border border-white/10 bg-[#1c1c1c] px-3 py-2 text-sm text-white focus:border-tertiary focus:outline-none"
+                  />
+                </div>
+
                 <Button
                   type="submit"
-                  disabled={passwordSaving || !currentPassword || !newPassword}
+                  disabled={passwordSaving || !currentPassword || !newPassword || !confirmNewPassword}
                   className="bg-tertiary text-white hover:bg-tertiary/90 font-bold"
                 >
                   {passwordSaving ? "Updating..." : "Change Password"}

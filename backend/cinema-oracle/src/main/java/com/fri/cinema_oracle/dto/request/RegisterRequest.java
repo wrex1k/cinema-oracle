@@ -1,8 +1,6 @@
 package com.fri.cinema_oracle.dto.request;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
-import com.fasterxml.jackson.annotation.JsonIgnore;
-import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.*;
 
 import java.time.LocalDate;
@@ -27,8 +25,7 @@ public record RegisterRequest(
         @JsonFormat(pattern = "uuuu-M-d")
         LocalDate birthDate
 ) {
-        @Schema(hidden = true)
-        @JsonIgnore
+
         @AssertTrue(message = "You must be at least 15 years old")
         public boolean isOldEnough() {
                 return birthDate == null || !birthDate.isAfter(LocalDate.now().minusYears(15));
