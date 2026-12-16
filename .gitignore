@@ -43,3 +43,4 @@
 
 ### VS Code ###
 /backend/.vscode/
+/backend/db/scripts/seed.sql

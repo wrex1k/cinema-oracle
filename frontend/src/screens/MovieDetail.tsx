@@ -30,7 +30,7 @@ function MovieDetail() {
   const [userRating, setUserRating] = useState(0);
   const [hoverRating, setHoverRating] = useState(0);
   const [reviewText, setReviewText] = useState("");
-  
+
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
@@ -67,6 +67,7 @@ function MovieDetail() {
         }
       })
       .finally(() => {
+
         if (active) {
           setMovieLoading(false);
         }

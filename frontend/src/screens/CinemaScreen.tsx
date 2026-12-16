@@ -4,7 +4,7 @@ import { apiGet, apiPost } from "@/lib/api";
 import type { MovieScreening, Seat, PaymentResponse, ReserveSeatRequest } from "@/types/movie";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
+
 import {
   Film,
   Calendar,
@@ -69,7 +69,7 @@ export default function CinemaScreen() {
 
   // Payment modal state
   const [showPaymentModal, setShowPaymentModal] = useState(false);
-  const [paymentMethod, setPaymentMethod] = useState<"card" | "apple" | "counter">("card");
+
   const [cardNumber, setCardNumber] = useState("");
   const [cardHolder, setCardHolder] = useState("");
   const [cardExpiry, setCardExpiry] = useState("");
@@ -296,10 +296,6 @@ export default function CinemaScreen() {
             <ArrowLeft className="size-4" />
             <span>Back to Program</span>
           </Link>
-
-          <Badge variant="outline" className="border-tertiary/40 text-tertiary font-semibold">
-            {screening.auditoriumName}
-          </Badge>
         </div>
 
         <div className="rounded-2xl border border-white/10 bg-[#242424] p-6 shadow-xl">
@@ -455,9 +451,6 @@ export default function CinemaScreen() {
             <CardHeader className="border-b border-white/10 pb-4">
               <CardTitle className="text-lg font-bold text-white flex items-center justify-between">
                 <span>Booking Summary</span>
-                <span className="text-xs font-normal text-white/50">
-                  {selectedSeats.length} {selectedSeats.length === 1 ? "seat" : "seats"}
-                </span>
               </CardTitle>
             </CardHeader>
 
@@ -560,10 +553,6 @@ export default function CinemaScreen() {
             <div className="flex items-center justify-between border-b border-white/10 pb-4">
               <div>
                 <h3 className="text-xl font-bold">Complete Payment</h3>
-                <p className="text-xs text-white/50">
-                  Secure Checkout — Total:{" "}
-                  <span className="font-bold text-tertiary">{formatPrice(totalPrice)}</span>
-                </p>
               </div>
 
               <button
@@ -583,7 +572,7 @@ export default function CinemaScreen() {
 
             {/* Payment Method Selector */}
             <div className="mt-4 grid grid-cols-3 gap-2">
-              <button
+              {/* <button
                 type="button"
                 onClick={() => setPaymentMethod("card")}
                 className={`flex flex-col items-center gap-1 rounded-xl border p-3 text-xs font-medium transition ${
@@ -594,9 +583,9 @@ export default function CinemaScreen() {
               >
                 <CreditCard className="size-4 text-tertiary" />
                 <span>Credit Card</span>
-              </button>
+              </button> */}
 
-              <button
+              {/* <button
                 type="button"
                 onClick={() => setPaymentMethod("apple")}
                 className={`flex flex-col items-center gap-1 rounded-xl border p-3 text-xs font-medium transition ${
@@ -607,9 +596,9 @@ export default function CinemaScreen() {
               >
                 <Sparkles className="size-4 text-tertiary" />
                 <span>Digital Wallet</span>
-              </button>
+              </button> */}
 
-              <button
+              {/* <button
                 type="button"
                 onClick={() => setPaymentMethod("counter")}
                 className={`flex flex-col items-center gap-1 rounded-xl border p-3 text-xs font-medium transition ${
@@ -620,7 +609,7 @@ export default function CinemaScreen() {
               >
                 <Film className="size-4 text-tertiary" />
                 <span>Box Office</span>
-              </button>
+              </button> */}
             </div>
 
             {/* Payment Form */}
@@ -746,10 +735,6 @@ export default function CinemaScreen() {
                       : "INV-GENERATED"}
                   </p>
                 </div>
-
-                <Badge className="bg-green-500/20 text-green-400 border-green-500/30">
-                  {invoicePayment.status || "PAID"}
-                </Badge>
               </div>
 
               {/* Customer & Issue info */}

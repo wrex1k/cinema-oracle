@@ -1,0 +1,666 @@
+% !TeX program = xelatex
+% Zostavenie: dvakrát xelatex cinema-oracle.tex
+\documentclass[11pt,a4paper,oneside]{report}
+\usepackage{fontspec}
+\usepackage[english,main=slovak]{babel}
+\usepackage[nopatch=item]{microtype}
+\usepackage[a4paper,margin=25mm,headheight=15pt]{geometry}
+\usepackage{setspace}
+\setstretch{1.04}
+\usepackage{graphicx,booktabs,tabularx,array}
+\usepackage{xcolor,listings}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,babel}
+\usepackage{titlesec,needspace}
+\usepackage[hidelinks,unicode]{hyperref}
+\hypersetup{pdftitle={Cinema Oracle -- Semestrálna práca},
+  pdfauthor={Bc. Tomáš Zeleňák, Bc. Pavol Pohánka},
+  pdfsubject={Databázový informačný systém kina, akademický rok 2026/2027}}
+
+\definecolor{sqlblue}{HTML}{205781}
+\definecolor{sqlgray}{HTML}{F4F5F6}
+\definecolor{catalogue}{HTML}{EAF3F8}
+\definecolor{programme}{HTML}{E9F4ED}
+\definecolor{sales}{HTML}{FCF1DF}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.3em}
+\setcounter{tocdepth}{1}
+\setcounter{secnumdepth}{1}
+\renewcommand{\arraystretch}{1.08}
+\emergencystretch=2em
+\titleformat{\chapter}[hang]{\huge\bfseries}{\thechapter}{0.6em}{}
+\titlespacing*{\chapter}{0pt}{0pt}{12pt}
+\titlespacing*{\section}{0pt}{2ex plus .4ex}{0.6ex}
+\newcommand{\tbl}[1]{\texttt{\detokenize{#1}}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcommand{\reportsection}[2]{%
+  \Needspace{5cm}\section{#1}%
+  {\small\color{sqlblue}\texttt{GET /api/analytics/#2}}\par\nopagebreak}
+\lstset{language=SQL,basicstyle=\singlespacing\ttfamily\fontsize{8.5}{9.6}\selectfont,
+  keywordstyle=\color{sqlblue}\bfseries,commentstyle=\color{gray!80!black},
+  stringstyle=\color{black!80},backgroundcolor=\color{sqlgray},
+  frame=single,rulecolor=\color{black!15},framesep=4pt,breaklines=true,
+  breakatwhitespace=true,columns=fullflexible,keepspaces=true,showstringspaces=false,
+  aboveskip=5pt,belowskip=5pt,xleftmargin=5pt,xrightmargin=5pt,
+  morekeywords={BULK,COLLECT,ROW_NUMBER,DENSE_RANK,RANK,LAG,OVER,ROWS,UNBOUNDED,
+    PRECEDING,CURRENT,FETCH,JSON_ARRAY_T,JSON_OBJECT_T,RECORD,PLS_INTEGER,
+    DECLARE,BEGIN,END,LOOP,EXPLAIN,NVL,NULLIF,LEVEL,CONNECT}}
+
+\raggedbottom
+\begin{document}
+\begin{titlepage}
+\centering
+{\scshape\Large Žilinská univerzita v Žiline\par}
+\vspace{0.4cm}
+{\scshape\large Fakulta riadenia a informatiky\par}
+\vfill
+{\LARGE\bfseries Cinema Oracle\par}
+\vspace{0.35cm}
+{\Large Semestrálna práca\par}
+\vspace{0.7cm}
+{\large Databázový informačný systém kina\par}
+\vfill
+\begin{minipage}[t]{0.60\textwidth}\raggedright
+{\large Bc. Tomáš Zeleňák\\Bc. Pavol Pohánka}
+\end{minipage}\hfill\begin{minipage}[t]{0.35\textwidth}\raggedleft
+{\large 2026/2027}
+\end{minipage}
+\end{titlepage}
+\pagenumbering{roman}
+{\small\singlespacing\setlength{\parskip}{0pt}\tableofcontents}
+\clearpage
+\pagenumbering{arabic}
+
+\chapter{Predstavenie projektu a dátový model}
+\section{Cieľ práce}
+Cinema Oracle umožňuje prezerať filmy a program kina, rezervovať sedadlá,
+kupovať lístky a hodnotiť filmy. Systém eviduje platby, vystavuje faktúry
+a poskytuje prehľady o predaji, návštevnosti a divákoch.
+
+\section{Technológie a architektúra}
+Používateľské rozhranie využíva React, TypeScript, Vite a Tailwind CSS.
+Cez REST API komunikuje s aplikáciou v jazyku Java (cieľová verzia 21)
+postavenou na Spring Boot. Backend pristupuje k databáze cez JDBC.
+Služby spúšťa Docker Compose. Pri overení hlásila databáza v kontajneri
+\tbl{gvenzl/oracle-free:23-slim} verziu Oracle AI Database 26ai Free (23.26.4.0.0).
+
+\section{Relačná schéma}
+Skript \tbl{backend/db/scripts/setup.sql} vytvára v schéme \tbl{CINEMA_OWNER}
+18 aplikačných tabuliek. Ich väzby znázorňuje príloha~\ref{app:erd}.
+
+{\small\singlespacing
+\begin{tabularx}{\textwidth}{@{}lY@{}}\toprule
+\textbf{Tabuľka} & \textbf{Úloha a väzby}\\\midrule
+\tbl{MOVIE} & Názov, opis, premiéra, trvanie, plagát a jazyky filmu.\\
+\tbl{ACTOR} & Meno a životopisné údaje herca.\\
+\tbl{GENRE} & Číselník žánrov s jedinečnými názvami.\\
+\tbl{MOVIE_ACTOR} & Väzba filmu a herca vrátane mena postavy.\\
+\tbl{MOVIE_GENRE} & Priradenie žánrov k filmom.\\
+\tbl{APP_USER} & Meno, e-mail, hash hesla, dátum narodenia, adresa a obľúbené žánre používateľa.\\
+\tbl{REVIEW} & Najviac jedna recenzia používateľa na daný film.\\\midrule
+\tbl{AUDITORIUM} & Kinosála s jedinečným názvom.\\
+\tbl{SEAT} & Sedadlo určené sálou, radom a číslom.\\
+\tbl{SCREENING} & Film, sála, začiatok, koniec a základná cena predstavenia.\\
+\tbl{ADVERTISEMENT} & Názov a trvanie reklamy.\\
+\tbl{SCREENING_ADVERTISEMENT} & Priradenie reklám k predstaveniu a poradie prehrávania.\\\midrule
+\tbl{RESERVATION} & Používateľ, predstavenie, čas a stav rezervácie.\\
+\tbl{RESERVED_SEAT} & Sedadlo pridelené rezervácii na konkrétne predstavenie.\\
+\tbl{TICKET_TYPE} & Typ lístka a percentuálna zľava.\\
+\tbl{TICKET} & Lístok na rezervované sedadlo, jeho typ, cena a čas predaja.\\
+\tbl{PAYMENT} & Suma, čas a stav platby. Rezervácia má najviac jednu platbu.\\
+\tbl{INVOICE} & Číslo, dátum, stav a XML dokument. Platba má najviac jednu faktúru.\\
+\bottomrule\end{tabularx}\par}
+
+\newpage
+\section{Integrita údajov}
+Väzobné tabuľky \tbl{MOVIE_ACTOR}, \tbl{MOVIE_GENRE} a \tbl{SCREENING_ADVERTISEMENT}
+používajú ako primárny kľúč dvojicu cudzích kľúčov.
+Zložené cudzie kľúče v \tbl{RESERVED_SEAT} zabezpečujú, že rezervácia patrí
+k danému predstaveniu a sedadlo je v sále tohto predstavenia.
+
+Obmedzenie \tbl{UNIQUE (screening_id, seat_id)} bráni dvojitému priradeniu
+sedadla na jednom predstavení. Jedinečný \tbl{reserved_seat_id} v tabuľke
+\tbl{TICKET} povoľuje najviac jeden lístok na rezervované sedadlo.
+Samotná rezervácia teda ešte neznamená predaj.
+
+Obmedzenia \tbl{CHECK} povoľujú nezáporné ceny, zľavy od 0 do 100\,\%,
+hodnotenia od 1 do 5 a len povolené stavy záznamov. Koniec predstavenia
+musí byť neskôr ako začiatok. Čas zrušenia faktúry nesmie predchádzať vystaveniu.
+
+\section{Objektové typy a kolekcie}
+Objekt \tbl{t_duration} uchováva trvanie filmu alebo reklamy v minútach.
+Konštruktor s dvoma parametrami prepočíta hodiny a minúty na kladné trvanie.
+Metódy \tbl{in_hours()}, \tbl{to_text()} a \tbl{to_interval()} vrátia hodiny,
+text a časový interval. Metóda \tbl{MAP sort_key()} vracia minúty, preto
+možno filmy zoradiť priamo podľa objektu trvania.
+
+{\small\singlespacing
+\begin{tabularx}{\textwidth}{@{}lY@{}}\toprule
+\textbf{Typ alebo atribút} & \textbf{Použitie}\\\midrule
+\tbl{t_address} & Ulica, mesto, PSČ a krajina používateľa.\\
+\tbl{t_biography} & Dátumy narodenia a úmrtia a miesto narodenia herca.\\
+\tbl{t_languages} & \tbl{VARRAY(10)} s najviac desiatimi jazykmi filmu.\\
+\tbl{t_favourite_genres} & Vnorená tabuľka názvov obľúbených žánrov používateľa.\\
+\tbl{t_id_list} & Vnorená tabuľka čísel s identifikátormi reklám.\\
+\tbl{MOVIE.poster} & \tbl{BLOB} s binárnymi údajmi plagátu.\\
+\tbl{MOVIE.description} & \tbl{CLOB} s opisom filmu.\\
+\tbl{REVIEW.review_text} & \tbl{CLOB} s textom recenzie.\\
+\tbl{INVOICE.invoice_xml} & \tbl{XMLTYPE} uložený ako \tbl{BINARY XML}.\\
+\bottomrule\end{tabularx}\par}
+
+\section{Procedúry a triggery}
+{\small\singlespacing
+\begin{tabularx}{\textwidth}{@{}lY@{}}\toprule
+\textbf{Objekt PL/SQL} & \textbf{Úloha}\\\midrule
+\tbl{create_screening} & Overí film a reklamy, uloží predstavenie a poradie reklám. K trvaniu filmu pripočíta reklamy a 15 minút prestávky.\\
+\tbl{create_invoice} & Vytvorí XML faktúru pre platbu v stave \tbl{PAID}.\\
+\tbl{cancel_invoice} & Zmení stav vystavenej faktúry a uloží čas zrušenia.\\
+\tbl{trg_screening_overlap} & Zložený trigger uloží zmenené predstavenia do kolekcie záznamov. Po skončení príkazu overí časové prekrytie v rovnakej sále.\\
+\tbl{trg_review_text_length} & Obmedzí dĺžku recenzie na 1\,000 znakov.\\
+\tbl{trg_app_user_min_age} & Vyžaduje vek aspoň 15 rokov.\\
+\tbl{trg_actor_biography_dates} & Zamietne dátum úmrtia pred dátumom narodenia.\\
+\bottomrule\end{tabularx}\par}
+
+\chapter{Generovanie testovacích údajov}
+\enlargethispage{1\baselineskip}
+\section{Príprava a import}
+Skript \tbl{backend/db/create_seed.py} vytvorí súbor \tbl{scripts/seed.sql}.
+V predvolenom režime načíta filmy, hercov a plagáty z lokálnej kópie údajov
+TMDB v priečinku \tbl{backend/db/tmdb/api}. Skript \tbl{apply_seed.py} štandardne
+najprv obnoví schému cez \tbl{setup.sql} a potom importuje údaje cez SQL*Plus.
+Tento postup nahrádza existujúce údaje v aplikačných tabuľkách.
+
+Generátor je nastavený na 300 filmov, 31\,000 používateľov a 10 sál.
+Program pokrýva 365 dní pred dňom importu, deň importu a 365 dní po ňom.
+Počiatočná hodnota generátora náhodných čísel je 42. Počty predajov závisia
+aj od času importu a následnej práce s aplikáciou.
+
+Pri simulácii dopytu sa zohľadňuje deň v týždni, čas predstavenia, odstup
+od premiéry a aktivita zákazníka. Generátor hľadá voľné sedadlá v rovnakom
+rade a uplatní zľavu podľa typu lístka. Sedadlá a lístky vkladá pri potvrdených
+rezerváciách. Pre vrátené platby vytvára faktúry v stave \tbl{CANCELLED}.
+
+\section{Kontrola údajov}
+Tabuľka~\ref{tab:seed} uvádza stav testovacej schémy k 15. decembru 2026
+podľa databázového času. Počet lístkov prekračuje požadovaných 100\,000 záznamov.
+\begin{table}[htbp]\centering\small\singlespacing
+\begin{tabularx}{0.84\textwidth}{@{}Yr@{}}\toprule
+\textbf{Tabuľka alebo kontrola} & \textbf{Počet}\\\midrule
+\tbl{MOVIE} & 300\\
+\tbl{APP_USER} & 31\,000\\
+\tbl{AUDITORIUM} & 10\\
+\tbl{SEAT} & 1\,228\\
+\tbl{SCREENING} & 42\,595\\
+\tbl{RESERVATION} & 82\,666\\
+\tbl{RESERVED_SEAT} & 193\,131\\
+\tbl{TICKET} & 193\,131\\
+\tbl{INVOICE} & 82\,634\\\midrule
+Zaplatené rezervácie bez lístka & 0\\\bottomrule
+\end{tabularx}
+\caption{Stav testovacích údajov v schéme \tbl{CINEMA_OWNER}}\label{tab:seed}
+\end{table}
+
+Nasledujúci dotaz overuje, či ku každej zaplatenej rezervácii existuje
+aspoň jeden lístok. Výsledkom je počet rezervácií, ktoré podmienku nespĺňajú.
+\begin{lstlisting}
+SELECT COUNT(*) AS paid_without_ticket
+FROM payment p
+WHERE p.status = 'PAID'
+  AND NOT EXISTS (
+      SELECT 1
+      FROM reserved_seat rs
+      JOIN ticket t ON t.reserved_seat_id = rs.reserved_seat_id
+      WHERE rs.reservation_id = p.reservation_id
+  );
+\end{lstlisting}
+
+\chapter{Indexy a analýza výkonnosti}
+\enlargethispage{1\baselineskip}
+\section{Indexy a meraný dotaz}
+Okrem indexov kľúčov vytvára \tbl{setup.sql} 11 explicitných indexov.
+Tabuľka \tbl{TICKET} má tieto tri indexy:
+
+{\small\singlespacing
+\begin{tabularx}{\textwidth}{@{}lYl@{}}\toprule
+\textbf{Index} & \textbf{Stĺpec} & \textbf{Jedinečnosť}\\\midrule
+\tbl{PK_TICKET} & \tbl{ticket_id} & \tbl{UNIQUE}\\
+\tbl{UQ_TICKET_RESERVED_SEAT} & \tbl{reserved_seat_id} & \tbl{UNIQUE}\\
+\tbl{IDX_TICKET_TICKET_TYPE} & \tbl{ticket_type_id} & \tbl{NONUNIQUE}\\\bottomrule
+\end{tabularx}\par}
+
+\section{Porovnanie vykonávacích plánov}
+Dotaz sme spustili s hintom \tbl{INDEX}, s hintom \tbl{FULL(t)} pre úplný priechod
+tabuľkou a bez hintu (AUTO). Rozsah zahŕňa oba krajné identifikátory.
+\begin{lstlisting}
+EXPLAIN PLAN SET STATEMENT_ID = 'CO_CHECK_INDEX' FOR
+SELECT /*+ INDEX(t UQ_TICKET_RESERVED_SEAT) */ COUNT(*), SUM(t.price)
+FROM ticket t
+WHERE t.reserved_seat_id BETWEEN 22225 AND 22325;
+
+SELECT plan_table_output
+FROM TABLE(DBMS_XPLAN.DISPLAY('PLAN_TABLE', 'CO_CHECK_INDEX', 'TYPICAL'));
+\end{lstlisting}
+{\small\singlespacing
+\begin{tabularx}{\textwidth}{@{}lYrr@{}}\toprule
+\textbf{Variant} & \textbf{Prístup k údajom} & \textbf{COST} & \textbf{Hash plánu}\\\midrule
+FULL & TABLE ACCESS FULL & 240 & 4250678723\\
+INDEX & INDEX RANGE SCAN, potom TABLE ACCESS BY INDEX ROWID BATCHED & 3 & 427587523\\
+AUTO & Rovnaký plán ako pri variante INDEX & 3 & 427587523\\\bottomrule
+\end{tabularx}\par}
+
+Aj bez hintu Oracle zvolil index. \tbl{COST} je odhad nákladov, nie čas.
+
+\section{Meranie času}
+Po jednom zahrievacom vykonaní každého variantu sme striedavo merali štyri
+série po 100 vykonaní. Čas sme merali v PL/SQL cez \tbl{DBMS_UTILITY.GET_TIME}.
+
+{\centering\small\singlespacing
+\begin{tabular}{@{}lrr@{}}\toprule
+\textbf{Séria} & \textbf{FULL (ms)} & \textbf{INDEX (ms)}\\\midrule
+1 & 300 & 0\\2 & 300 & 0\\3 & 290 & 10\\4 & 320 & 10\\\midrule
+Spolu (400 vykonaní) & 1\,210 & 20\\
+Priemer na vykonanie (ms) & 3,025 & 0,050\\\bottomrule
+\end{tabular}\par}
+
+Oba varianty vrátili 101 lístkov za 754,64~EUR. Nulové časy sú dôsledkom
+rozlíšenia časovača 10~ms. Pre meraný rozsah postačuje existujúci index.
+
+\chapter{Analytické výstupy a SQL dotazy}\label{ch:reports}
+Trieda \tbl{AnalyticsRepository.java} obsahuje 12 verejných prehľadov.
+Stránka Fun Facts na adrese \tbl{/fun_facts} načíta 11 z nich súbežne cez
+\tbl{Promise.all} a zobrazí ich naraz. Prehľad~\ref{sec:reservations} je dostupný
+iba cez API. Tržby sú súčtom cien lístkov, nie súčtom platieb.
+
+\reportsection{Tržby podľa filmov}{movies/revenue}
+Film bez predaných lístkov má nulovú tržbu. Pri zhode tržieb pridelí
+\tbl{RANK} poradie 1, 1, 3 a \tbl{DENSE_RANK} poradie 1, 1, 2. Stránka ukáže
+prvých desať filmov a doplní počty kupujúcich z prehľadu~\ref{sec:buyers}.
+\begin{lstlisting}
+WITH movie_revenue AS (
+    SELECT m.movie_id, m.title, NVL(SUM(t.price), 0) AS total_revenue
+    FROM movie m
+    LEFT JOIN screening sc ON sc.movie_id = m.movie_id
+    LEFT JOIN reserved_seat rs ON rs.screening_id = sc.screening_id
+    LEFT JOIN ticket t ON t.reserved_seat_id = rs.reserved_seat_id
+    GROUP BY m.movie_id, m.title
+)
+SELECT movie_id, title, total_revenue,
+       RANK() OVER (ORDER BY total_revenue DESC) AS revenue_rank,
+       DENSE_RANK() OVER (ORDER BY total_revenue DESC) AS dense_revenue_rank
+FROM movie_revenue
+ORDER BY total_revenue DESC, title, movie_id;
+\end{lstlisting}
+
+\reportsection{Priemerná obsadenosť sál}{auditoriums/occupancy}
+Na každom predstavení pripadá na sedadlo práve jeden riadok a najviac jeden
+lístok. Podiel predaných lístkov a kapacity sa priemeruje za sálu vrátane
+predstavení bez predaja aj budúcich predstavení. Poradie vychádza z nezaokrúhleného
+priemeru. Súhrnná karta dáva každej sále rovnakú váhu.
+\begin{lstlisting}
+WITH screening_occupancy AS (
+    SELECT sc.auditorium_id, sc.screening_id,
+           100 * COUNT(t.ticket_id) / COUNT(*) AS occupancy
+    FROM screening sc
+    JOIN seat s ON s.auditorium_id = sc.auditorium_id
+    LEFT JOIN reserved_seat rs ON rs.screening_id = sc.screening_id
+                              AND rs.seat_id = s.seat_id
+    LEFT JOIN ticket t ON t.reserved_seat_id = rs.reserved_seat_id
+    GROUP BY sc.auditorium_id, sc.screening_id
+)
+SELECT a.auditorium_id, a.name AS auditorium_name,
+       ROUND(AVG(s.occupancy), 2) AS average_occupancy_percent,
+       RANK() OVER (ORDER BY AVG(s.occupancy) DESC) AS occupancy_rank
+FROM auditorium a
+JOIN screening_occupancy s ON s.auditorium_id = a.auditorium_id
+GROUP BY a.auditorium_id, a.name
+ORDER BY occupancy_rank, a.name;
+\end{lstlisting}
+
+\newpage
+\reportsection{Denné a kumulatívne tržby}{revenue/daily}
+Fun Facts automaticky posiela posledných 30 dní vrátane dneška bez dátumového
+filtra. Pre oba denné prehľady možno cez API zadať dvojicu \tbl{from} a \tbl{to}
+vo formáte \tbl{YYYY-MM-DD}. Bez parametrov použije server posledných 30 dní.
+Samostatný dátum alebo obrátené poradie dátumov vyvolá odpoveď HTTP~400.
+
+V ukážkach nahrádzajú \tbl{:from_date} a \tbl{:to_date} parametre JDBC typu
+\tbl{DATE}. Kalendár zahŕňa oba krajné dni. Deň bez predaja má nulovú tržbu.
+Posledný bod grafu udáva celkovú tržbu za obdobie.
+\begin{lstlisting}
+WITH calendar AS (
+    SELECT :from_date + LEVEL - 1 AS sale_day
+    FROM dual
+    CONNECT BY LEVEL <= :to_date - :from_date + 1
+), daily_revenue AS (
+    SELECT c.sale_day, NVL(SUM(t.price), 0) AS revenue
+    FROM calendar c
+    LEFT JOIN ticket t ON t.sale_date >= c.sale_day AND t.sale_date < c.sale_day + 1
+    GROUP BY c.sale_day
+)
+SELECT sale_day, revenue,
+       SUM(revenue) OVER (ORDER BY sale_day ROWS UNBOUNDED PRECEDING)
+           AS cumulative_revenue
+FROM daily_revenue
+ORDER BY sale_day;
+\end{lstlisting}
+
+\reportsection{Návštevnosť podľa dňa v týždni}{screenings/weekdays}
+Rozhoduje dátum predstavenia, nie dátum predaja. Priemer zahŕňa dni s programom,
+aj keď sa nepredal žiadny lístok. Zahŕňa aj budúce termíny. API vracia dni
+od pondelka do nedele, graf ich zoradí podľa priemerného počtu lístkov za deň.
+\begin{lstlisting}
+WITH daily_attendance AS (
+    SELECT TRUNC(sc.start_time) AS screening_day, COUNT(t.ticket_id) AS tickets_sold
+    FROM screening sc
+    LEFT JOIN reserved_seat rs ON rs.screening_id = sc.screening_id
+    LEFT JOIN ticket t ON t.reserved_seat_id = rs.reserved_seat_id
+    GROUP BY TRUNC(sc.start_time)
+)
+SELECT TO_CHAR(screening_day, 'FMDay', 'NLS_DATE_LANGUAGE=ENGLISH') AS day_of_week,
+       SUM(tickets_sold) AS total_tickets,
+       ROUND(AVG(tickets_sold), 2) AS average_daily_tickets,
+       RANK() OVER (ORDER BY AVG(tickets_sold) DESC) AS attendance_rank
+FROM daily_attendance
+GROUP BY TO_CHAR(screening_day, 'FMDay', 'NLS_DATE_LANGUAGE=ENGLISH')
+ORDER BY MIN(screening_day - TRUNC(screening_day, 'IW'));
+\end{lstlisting}
+
+\newpage
+\reportsection{Najaktívnejší zákazníci}{customers/active}
+Počítajú sa nezrušené rezervácie. Pri rovnakom počte rozhodne interné ID.
+Funkcia \tbl{ROW_NUMBER} pridelí každému zákazníkovi samostatné poradie.
+Verejná tabuľka ukazuje meno a priezvisko prvých ôsmich zákazníkov.
+Ďalšie riadky API majú anonymné označenie. Pole \tbl{customerId} obsahuje
+poradie, nie identifikátor používateľa z databázy.
+\begin{lstlisting}
+WITH activity AS (
+    SELECT user_id, COUNT(*) AS reservation_count,
+           ROW_NUMBER() OVER (ORDER BY COUNT(*) DESC, user_id) AS customer_rank
+    FROM reservation
+    WHERE status <> 'CANCELLED'
+    GROUP BY user_id
+)
+SELECT a.customer_rank, a.reservation_count,
+       NVL(u.first_name, 'Anonymous') AS first_name,
+       NVL(u.last_name, 'customer') AS last_name
+FROM activity a
+LEFT JOIN app_user u ON u.user_id = a.user_id AND a.customer_rank <= 8
+ORDER BY a.customer_rank;
+\end{lstlisting}
+
+\reportsection{Popularita filmov}{movies/popularity}\label{sec:buyers}
+Metóda \tbl{findMoviePopularity()} vyberie v časti \tbl{buyers} iba kupujúcich
+s lístkom v nezrušenej rezervácii. Preto stačí \tbl{COUNT(DISTINCT b.user_id)}:
+zákazník sa započíta raz za film aj pri viacerých nákupoch. Vďaka \tbl{LEFT JOIN}
+zostanú vo výsledku aj filmy bez kupujúcich. Stránka ukáže prvých osem filmov.
+\begin{lstlisting}
+WITH buyers AS (
+    SELECT sc.movie_id, r.user_id
+    FROM ticket t
+    JOIN reserved_seat rs ON rs.reserved_seat_id = t.reserved_seat_id
+    JOIN reservation r ON r.reservation_id = rs.reservation_id
+    JOIN screening sc ON sc.screening_id = rs.screening_id
+    WHERE r.status <> 'CANCELLED'
+)
+SELECT m.movie_id, m.title, COUNT(DISTINCT b.user_id) AS unique_customer_count,
+       DENSE_RANK() OVER (ORDER BY COUNT(DISTINCT b.user_id) DESC) AS popularity_rank
+FROM movie m
+LEFT JOIN buyers b ON b.movie_id = m.movie_id
+GROUP BY m.movie_id, m.title
+ORDER BY popularity_rank, m.title, m.movie_id;
+\end{lstlisting}
+
+\newpage
+\reportsection{Počet rezervovaných sedadiel}{reservations/tickets}\label{sec:reservations}
+Tento prehľad zostáva v API, ale Fun Facts ho nenačítava. Pole \tbl{ticketCount}
+udáva počet rezervovaných sedadiel, nie vystavených lístkov. Do priemeru
+vstupujú aj zrušené rezervácie a rezervácie bez sedadiel. Funkcie \tbl{AVG}
+a \tbl{MAX} pracujú s celou množinou. Pole \tbl{reservationId} vo výstupe je
+poradové číslo riadka, nie interný kľúč rezervácie.
+\begin{lstlisting}
+WITH reservation_sizes AS (
+    SELECT r.reservation_id, COUNT(rs.reserved_seat_id) AS seat_count
+    FROM reservation r
+    LEFT JOIN reserved_seat rs ON rs.reservation_id = r.reservation_id
+    GROUP BY r.reservation_id
+)
+SELECT seat_count, AVG(seat_count) OVER () AS average_seats,
+       MAX(seat_count) OVER () AS maximum_seats,
+       RANK() OVER (ORDER BY seat_count DESC) AS seat_rank
+FROM reservation_sizes
+ORDER BY seat_count DESC, reservation_id;
+\end{lstlisting}
+
+\reportsection{Predaj podľa typu lístka}{tickets/types}
+Počet lístkov daného typu sa delí celkovým počtom predaných lístkov.
+\tbl{NULLIF} zabráni deleniu nulou a \tbl{NVL} vráti pri nulovom predaji podiel
+0\,\%. Graf zobrazuje najviac šesť typov. V testovacích údajoch sú štyri.
+\begin{lstlisting}
+WITH sales AS (
+    SELECT tt.ticket_type_id, tt.name AS ticket_type, COUNT(t.ticket_id) AS tickets_sold
+    FROM ticket_type tt
+    LEFT JOIN ticket t ON t.ticket_type_id = tt.ticket_type_id
+    GROUP BY tt.ticket_type_id, tt.name
+)
+SELECT ticket_type_id, ticket_type, tickets_sold,
+       NVL(ROUND(100 * tickets_sold
+           / NULLIF(SUM(tickets_sold) OVER (), 0), 2), 0)
+           AS sales_share_percent,
+       RANK() OVER (ORDER BY tickets_sold DESC) AS sales_rank
+FROM sales
+ORDER BY tickets_sold DESC, ticket_type;
+\end{lstlisting}
+
+\newpage
+\reportsection{Denný predaj a medzidenná zmena}{tickets/daily}
+Kalendár dopĺňa dni bez predaja. Funkcia \tbl{LAG} vráti počet lístkov
+z predchádzajúceho dňa v období. Prvý deň nemá porovnanie. Po nulovom predaji
+sa zobrazí iba rozdiel v kusoch. Karta uvádza súčet za 30 dní, tabuľka
+posledných sedem dní od najnovšieho.
+\begin{lstlisting}
+WITH calendar AS (
+    SELECT :from_date + LEVEL - 1 AS sale_day
+    FROM dual
+    CONNECT BY LEVEL <= :to_date - :from_date + 1
+), daily_sales AS (
+    SELECT c.sale_day, COUNT(t.ticket_id) AS tickets_sold,
+           LAG(COUNT(t.ticket_id)) OVER (ORDER BY c.sale_day) AS previous_day_tickets
+    FROM calendar c
+    LEFT JOIN ticket t ON t.sale_date >= c.sale_day AND t.sale_date < c.sale_day + 1
+    GROUP BY c.sale_day
+)
+SELECT sale_day, tickets_sold, previous_day_tickets,
+       tickets_sold - previous_day_tickets AS change_from_previous_day,
+       ROUND(100 * (tickets_sold - previous_day_tickets)
+             / NULLIF(previous_day_tickets, 0), 2) AS change_percent
+FROM daily_sales
+ORDER BY sale_day;
+\end{lstlisting}
+
+\reportsection{Jazyky filmov}{movies/languages}
+\tbl{TABLE} rozbalí kolekciu jazykov. Každý film sa do počtu aj priemernej
+dĺžky započíta raz za jazyk. V testovacej vzorke bolo 47 jazykov.
+\begin{lstlisting}
+WITH film_languages AS (
+    SELECT DISTINCT m.movie_id, l.column_value AS language_name,
+           m.duration.in_hours() AS hours
+    FROM movie m, TABLE(m.languages) l
+    WHERE l.column_value IS NOT NULL
+)
+SELECT language_name, COUNT(*) AS movie_count, ROUND(AVG(hours), 2) AS average_hours
+FROM film_languages
+GROUP BY language_name
+ORDER BY movie_count DESC, language_name;
+\end{lstlisting}
+
+\reportsection{Najdlhšie filmy}{movies/duration}
+Oracle zoradí objekty \tbl{t_duration} cez metódu \tbl{MAP} a vráti najviac
+15 filmov. Graf používa hodiny a zobrazuje textovú dĺžku. Pri filmoch aj
+jazykoch stránka najprv ukáže osem položiek a umožní rozbaliť zvyšok.
+\begin{lstlisting}
+SELECT m.movie_id, m.title,
+       m.duration.to_text() AS duration_text, m.duration.in_hours() AS duration_hours
+FROM movie m
+ORDER BY m.duration DESC, m.movie_id
+FETCH FIRST 15 ROWS ONLY;
+\end{lstlisting}
+
+\newpage
+\reportsection{Obľúbené žánre a predaj lístkov}{genres/audience}
+Predaj z nezrušených rezervácií sa spočíta za film, počet používateľov
+osobitne za žáner. Tak sa tržba nenásobí počtom fanúšikov. Film sa započíta
+každému svojmu žánru. Výsledok obsahuje aj žánre bez predaja, v testovacej
+vzorke spolu 19 žánrov.
+
+\tbl{BULK COLLECT} naplní asociatívne pole záznamov \tbl{RECORD}. Cyklus
+vytvorí pre každý žáner objekt JSON a pridá ho do poľa. Výstupný parameter
+\tbl{:report_json} má typ \tbl{CLOB}.
+\begin{lstlisting}
+DECLARE
+    TYPE t_genre_row IS RECORD (
+        genre_id genre.genre_id%TYPE,
+        genre_name genre.name%TYPE,
+        movie_count NUMBER,
+        interested_users NUMBER,
+        tickets_sold NUMBER,
+        total_revenue NUMBER
+    );
+    TYPE t_genre_rows IS TABLE OF t_genre_row INDEX BY PLS_INTEGER;
+    v_rows t_genre_rows;
+    v_json JSON_ARRAY_T := JSON_ARRAY_T();
+    v_item JSON_OBJECT_T;
+BEGIN
+    WITH movie_sales AS (
+        SELECT sc.movie_id, COUNT(*) AS tickets_sold, SUM(t.price) AS revenue
+        FROM ticket t
+        JOIN reserved_seat rs ON rs.reserved_seat_id = t.reserved_seat_id
+        JOIN screening sc ON sc.screening_id = rs.screening_id
+        JOIN reservation r ON r.reservation_id = rs.reservation_id
+        WHERE r.status <> 'CANCELLED'
+        GROUP BY sc.movie_id
+    ), fans AS (
+        SELECT f.column_value AS genre_name, COUNT(DISTINCT u.user_id) AS interested_users
+        FROM app_user u, TABLE(u.favourite_genres) f
+        GROUP BY f.column_value
+    )
+    SELECT g.genre_id, g.name, COUNT(mg.movie_id), NVL(f.interested_users, 0),
+           NVL(SUM(s.tickets_sold), 0), NVL(SUM(s.revenue), 0)
+    BULK COLLECT INTO v_rows
+    FROM genre g
+    LEFT JOIN movie_genre mg ON mg.genre_id = g.genre_id
+    LEFT JOIN movie_sales s ON s.movie_id = mg.movie_id
+    LEFT JOIN fans f ON f.genre_name = g.name
+    GROUP BY g.genre_id, g.name, f.interested_users
+    ORDER BY NVL(SUM(s.tickets_sold), 0) DESC, g.name;
+
+    FOR i IN 1 .. v_rows.COUNT LOOP
+        v_item := JSON_OBJECT_T();
+        v_item.put('genreId', v_rows(i).genre_id);
+        v_item.put('genreName', v_rows(i).genre_name);
+        v_item.put('movieCount', v_rows(i).movie_count);
+        v_item.put('interestedUsers', v_rows(i).interested_users);
+        v_item.put('ticketsSold', v_rows(i).tickets_sold);
+        v_item.put('totalRevenue', v_rows(i).total_revenue);
+        v_json.append(v_item);
+    END LOOP;
+    :report_json := v_json.to_clob();
+END;
+/
+\end{lstlisting}
+
+\newpage
+\section{XML faktúry a spracovanie JSON}
+Trieda \tbl{InvoiceRepository} volá procedúru \tbl{create_invoice} pre uhradenú
+platbu. Pomocou \tbl{XMLELEMENT} a \tbl{XMLFOREST} procedúra zapíše do XML údaje
+o faktúre, zákazníkovi, filme, predstavení a platbe. Funkcia \tbl{XMLAGG} spojí
+sedadlá podľa radu a čísla. Výsledok sa uloží do \tbl{INVOICE.invoice_xml}.
+
+Pri čítaní faktúry podľa ID prevedie \tbl{getClobVal()} dokument na text.
+Parameter \tbl{:invoice_id} zodpovedá identifikátoru odovzdanému cez JDBC.
+\begin{lstlisting}
+SELECT
+    i.invoice_id,
+    i.payment_id,
+    i.invoice_number,
+    i.issue_date,
+    i.status,
+    i.cancelled_at,
+    i.invoice_xml.getClobVal() AS invoice_xml
+FROM invoice i
+WHERE i.invoice_id = :invoice_id;
+\end{lstlisting}
+
+Pri analytike žánrov vzniká JSON priamo v PL/SQL. Backend načíta výstupný
+\tbl{CLOB} cez znakový prúd a pomocou knižnice Jackson ho prevedie na zoznam
+objektov \tbl{GenreAudience}. REST API vráti pole JSON s počtom filmov,
+fanúšikov, predaných lístkov a tržbou za každý žáner.
+
+\begingroup
+\let\clearpage\relax
+\chapter{Záver}
+\endgroup
+Cinema Oracle prepája program kina, rezervácie, predaj a fakturáciu v 18
+tabuľkách. Zložené kľúče chránia väzby medzi predstaveniami a sedadlami.
+Objektové typy a kolekcie sa používajú pri spracovaní trvania filmov,
+jazykov, reklám a obľúbených žánrov. Faktúry sa ukladajú ako XML a prehľad
+žánrov vzniká ako JSON v PL/SQL.
+
+API poskytuje 12 analytických prehľadov. Fun Facts zobrazí 11 z nich naraz
+bez sťahovania jednotlivých rezervácií. Denné tržby a predaj vyhodnocuje za
+posledných 30 dní, ostatné prehľady nie sú obmedzené týmto obdobím.
+
+Pri teste nad 193\,131 lístkami vybral optimalizátor pre zadaný rozsah
+existujúci index \tbl{UQ_TICKET_RESERVED_SEAT}. Pri 400 vykonaniach trval úplný
+priechod tabuľkou spolu 1\,210~ms a prístup cez index približne 20~ms.
+Pre tento dotaz nebolo potrebné vytvoriť ďalší index.
+
+\appendix
+\chapter{Relačná schéma kina}\label{app:erd}
+\IfFileExists{Relational_1.pdf}{%
+  \begin{figure}[htbp]\centering
+  \includegraphics[width=\textwidth,height=0.82\textheight,keepaspectratio]{Relational_1.pdf}
+  \caption{Relačná schéma \tbl{CINEMA_OWNER} z Oracle SQL Developer Data Modeler.}
+  \end{figure}
+}{%
+  Šípka vedie od tabuľky s cudzím kľúčom k nadradenej tabuľke.
+  Plná čiara označuje väzbu viacerých riadkov na jeden, prerušovaná
+  najviac jeden závislý riadok na jeden nadradený riadok.
+  \begin{figure}[htbp]\centering
+  \begin{tikzpicture}[x=1cm,y=1cm,
+    entity/.style={draw=sqlblue,rounded corners=2pt,minimum width=3.1cm,
+      minimum height=8mm,font=\ttfamily\footnotesize,align=center,fill=catalogue},
+    prog/.style={entity,fill=programme}, sale/.style={entity,fill=sales},
+    fk/.style={draw=sqlblue,semithick,-{Stealth[length=2mm]}},
+    one/.style={fk,dashed}]
+  \node[entity] (actor) at (0,0) {ACTOR};
+  \node[entity] (genre) at (5,0) {GENRE};
+  \node[entity] (ma) at (0,-1.7) {MOVIE\_ACTOR};
+  \node[entity] (mg) at (5,-1.7) {MOVIE\_GENRE};
+  \node[entity] (movie) at (2.5,-3.5) {MOVIE};
+  \node[entity] (review) at (7.2,-3.5) {REVIEW};
+  \node[entity] (usr) at (11.8,-3.5) {APP\_USER};
+  \node[prog] (ad) at (11.8,0) {ADVERTISEMENT};
+  \node[prog] (sa) at (8.5,-1.7) {SCREENING\_\\ADVERTISEMENT};
+  \node[prog] (sc) at (4.8,-5.7) {SCREENING};
+  \node[prog] (hall) at (0,-5.7) {AUDITORIUM};
+  \node[prog] (seat) at (0,-8.6) {SEAT};
+  \node[sale] (res) at (9.5,-5.7) {RESERVATION};
+  \node[sale] (rs) at (4.8,-8.6) {RESERVED\_SEAT};
+  \node[sale] (ticket) at (4.8,-11.5) {TICKET};
+  \node[sale] (tt) at (0,-11.5) {TICKET\_TYPE};
+  \node[sale] (pay) at (9.5,-8.6) {PAYMENT};
+  \node[sale] (inv) at (9.5,-11.5) {INVOICE};
+  \draw[fk] (ma) -- (actor); \draw[fk] (ma) -- (movie);
+  \draw[fk] (mg) -- (genre); \draw[fk] (mg) -- (movie);
+  \draw[fk] (review) -- (movie); \draw[fk] (review) -- (usr);
+  \draw[fk] (sa) -- (ad); \draw[fk] (sa.south) -- (8.5,-2.5) -- (4.8,-2.5) -- (sc.north);
+  \draw[fk] (sc) -- (movie); \draw[fk] (sc) -- (hall); \draw[fk] (seat) -- (hall);
+  \draw[fk] (res) -- (usr); \draw[fk] (res) -- (sc);
+  \draw[fk] (rs) -- (res); \draw[fk] (rs) -- (sc); \draw[fk] (rs) -- (seat);
+  \draw[one] (ticket) -- (rs); \draw[fk] (ticket) -- (tt);
+  \draw[one] (pay) -- (res); \draw[one] (inv) -- (pay);
+  \end{tikzpicture}
+  \caption{Všetkých 18 aplikačných tabuliek a 20 väzieb podľa \tbl{setup.sql}.}
+  \end{figure}
+}
+\end{document}

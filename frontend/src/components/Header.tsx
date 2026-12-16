@@ -13,6 +13,7 @@ const Header = () => {
   const headerList = [
     { name: "Home", url: "/" },
     { name: "Program", url: "/program" },
+    { name: "Fun Facts", url: "/fun_facts" },
   ];
 
   const handleLogout = () => {

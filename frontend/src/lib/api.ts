@@ -24,7 +24,10 @@ function resolveUrl(path: string): string {
 }
 
 export async function apiGet<T>(path: string): Promise<T> {
-  const token = localStorage.getItem("token");
+  const isPublicAnalytics = /\/analytics\//.test(resolveUrl(path));
+  const token = isPublicAnalytics
+    ? null
+    : localStorage.getItem("token");
 
   const response = await fetch(resolveUrl(path), {
     headers: {

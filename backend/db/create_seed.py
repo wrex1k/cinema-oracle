@@ -31,7 +31,7 @@ RANDOM_SEED = 42 """
 # PÔVODNÁ KONFIGURÁCIA
 MOVIES = 300
 CAST_PER_MOVIE = None
-USERS = 2000
+USERS = 31000
 HISTORY_DAYS = 365
 FUTURE_DAYS = 365
 MIN_USER_AGE = 15
@@ -704,6 +704,17 @@ def build_sql(cfg: Settings, ds: Dataset) -> str:
         sec_header(cfg), TPL_DELETE, sec_genres(ds), sec_infrastructure(cfg),
         sec_actors(ds), sec_movies(cfg, ds), sec_relations(ds),
         sec_users(cfg, ds), sec_programme(cfg, ds), sec_sales(cfg),
+        r"""-- CINEMA_TICKET_MIN_GUARD
+DECLARE
+  n NUMBER;
+BEGIN
+  SELECT COUNT(*) INTO n FROM ticket;
+  DBMS_OUTPUT.PUT_LINE('Generated tickets: ' || n);
+  IF n < 170000 THEN
+    RAISE_APPLICATION_ERROR(-20108, 'Expected at least 170000 tickets; found ' || n || '. Seed rolled back.');
+  END IF;
+END;
+/""",
         sec_invoices(), sec_reviews(cfg, ds),
     ]
     if any(m.poster for m in ds.movies):

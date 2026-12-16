@@ -10,6 +10,10 @@ const Footer = () => {
       url: "/program",
     },
     {
+      name: "Fun Facts",
+      url: "/fun_facts",
+    },
+    {
       name: "Profile",
       url: "/profile"
     }
